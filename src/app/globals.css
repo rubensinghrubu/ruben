@@ -1,26 +1,232 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-obsidian: #070709;
+  --color-surface: #0f0f13;
+  --color-surface-elevated: #16161c;
+  --color-ink: #f4f3ef;
+  --color-ink-muted: #9a9aa6;
+  --color-ink-subtle: #666672;
+  --color-accent: #e8a855;
+  --color-accent-soft: #f5c98a;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: #070709;
+  color: #f4f3ef;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #070709;
+  color: #f4f3ef;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle cinema grain texture */
+.film-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Glass navigation & panels */
+.glass-surface {
+  background: rgba(12, 12, 18, 0.44);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 20, 28, 0.34) 0%,
+    rgba(10, 10, 15, 0.46) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.glass-card:hover {
+  border-color: rgba(232, 168, 85, 0.32);
+}
+
+/* Seamless hero portrait alpha masking — dissolves all edges into #070709 */
+.hero-portrait-mask {
+  -webkit-mask-image:
+    radial-gradient(ellipse 68% 76% at 54% 42%, #000 38%, rgba(0, 0, 0, 0.82) 56%, rgba(0, 0, 0, 0.32) 76%, transparent 98%);
+  mask-image:
+    radial-gradient(ellipse 68% 76% at 54% 42%, #000 38%, rgba(0, 0, 0, 0.82) 56%, rgba(0, 0, 0, 0.32) 76%, transparent 98%);
+}
+
+/* Secondary studio aura used softly in contact */
+.hero-glow {
+  background:
+    radial-gradient(60% 55% at 70% 35%, rgba(232, 168, 85, 0.14) 0%, rgba(232, 168, 85, 0.03) 45%, transparent 72%),
+    radial-gradient(45% 45% at 18% 22%, rgba(92, 114, 152, 0.1) 0%, transparent 65%);
+}
+
+@keyframes subtle-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  transform: translateX(-100%);
+  transition: transform 0.7s ease;
+}
+
+.btn-sheen:hover::after {
+  animation: subtle-shimmer 0.9s ease;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+.status-pulse {
+  animation: pulse-dot 2.4s ease-in-out infinite;
+}
+
+/* Refined scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070709;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  border: 2px solid #070709;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 168, 85, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora-a,
+  .animate-aurora-b,
+  .animate-aurora-c,
+  .status-pulse {
+    animation: none !important;
+  }
+}
+
+/* ========================================================================
+   Smooth reveal & motion utilities
+   ======================================================================== */
+.reveal-clip {
+  overflow: hidden;
+}
+
+.reveal-inner {
+  display: inline-block;
+}
+
+/* Volumetric diagonal studio beam motion */
+@keyframes beam-sway-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-22deg) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(-4vw, 3vh, 0) rotate(-18deg) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes beam-sway-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(16deg) scale(1.02);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(5vw, -3vh, 0) rotate(12deg) scale(0.95);
+    opacity: 0.92;
+  }
+}
+
+.animate-beam-a {
+  animation: beam-sway-a 22s ease-in-out infinite;
+}
+
+.animate-beam-b {
+  animation: beam-sway-b 28s ease-in-out infinite;
+}
+
+/* Custom precision magnetic cursor (fine-pointer desktop only) */
+body.custom-cursor-on,
+body.custom-cursor-on * {
+  cursor: none !important;
+}
+
+body.custom-cursor-on input,
+body.custom-cursor-on textarea,
+body.custom-cursor-on select,
+body.custom-cursor-on [contenteditable="true"] {
+  cursor: text !important;
+}
+
+/* ========================================================================
+   Allow reduced-motion users to opt out of JS-driven motion
+   ======================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .animate-beam-a,
+  .animate-beam-b {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

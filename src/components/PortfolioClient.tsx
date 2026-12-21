@@ -1,0 +1,1224 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowUpRight,
+  Award,
+  Check,
+  Code2,
+  Copy,
+  ExternalLink,
+  Film,
+  Mail,
+  Menu,
+  Play,
+  Sparkles,
+  Trophy,
+  X,
+} from "lucide-react";
+import type { PortfolioItem, SiteProfile } from "@/lib/types";
+import {
+  aspectRatioClass,
+  getVideoPosterFallback,
+  parseVideoSource,
+  projectStatusMeta,
+} from "@/lib/video";
+import { AnimatedBackdrop } from "./AnimatedBackdrop";
+import { Cursor } from "./ui/Cursor";
+import { LoadingScreen } from "./ui/LoadingScreen";
+import { HorizontalScroll } from "./ui/HorizontalScroll";
+import { ItemModal } from "./ItemModal";
+import { MediaPlayer } from "./MediaPlayer";
+import { SpotlightCard } from "./SpotlightCard";
+import { Typewriter } from "./ui/Typewriter";
+import { EASE, fadeInUp } from "./animations";
+
+interface PortfolioClientProps {
+  profile: SiteProfile;
+  items: PortfolioItem[];
+}
+
+function SideQuestCard({
+  item,
+  delay,
+  onSelect,
+}: {
+  item: PortfolioItem;
+  delay: number;
+  onSelect: (item: PortfolioItem) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const parsed = parseVideoSource(item.videoUrl);
+  const poster = getVideoPosterFallback(item.coverUrl, item.videoUrl);
+  const isVertical = item.videoAspect === "9:16";
+
+  const handleEnter = () => {
+    if (videoRef.current) videoRef.current.play().catch(() => undefined);
+  };
+  const handleLeave = () => {
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.currentTime = 0;
+    }
+  };
+
+  return (
+    <SpotlightCard delay={delay} className="h-full">
+      <button
+        type="button"
+        data-cursor="play"
+        onClick={() => onSelect(item)}
+        onMouseEnter={handleEnter}
+        onMouseLeave={handleLeave}
+        className="w-full h-full flex flex-col text-left"
+      >
+        <div
+          className={`relative w-full h-full overflow-hidden bg-black ${
+            isVertical
+              ? "aspect-[9/16] md:aspect-auto md:min-h-[360px]"
+              : "aspect-video md:min-h-[360px]"
+          }`}
+        >
+          {poster ? (
+            <img
+              src={poster}
+              alt={item.title}
+              className="h-full w-full object-cover transition duration-700 group-hover:scale-105 group-hover:opacity-90"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600">
+              <Film className="h-8 w-8" />
+            </div>
+          )}
+
+          {parsed.kind === "file" && (
+            <video
+              ref={videoRef}
+              src={parsed.src}
+              muted
+              loop
+              playsInline
+              preload="none"
+              className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            />
+          )}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+          {item.videoDuration && (
+            <span className="absolute top-3 right-3 rounded-full border border-white/15 bg-black/55 px-2.5 py-0.5 font-mono text-[10px] text-[#f5c98a] backdrop-blur-md">
+              {item.videoDuration}
+            </span>
+          )}
+
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:border-[#e8a855] group-hover:bg-[#e8a855] group-hover:text-[#070709]">
+              <Play className="h-4 w-4 fill-current ml-0.5" />
+            </span>
+          </div>
+
+          <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
+            <h3 className="font-display text-base font-medium text-white truncate">
+              {item.title}
+            </h3>
+            <span className="font-mono text-[10px] text-zinc-400 shrink-0">
+              {item.year}
+            </span>
+          </div>
+        </div>
+      </button>
+    </SpotlightCard>
+  );
+}
+
+const CREATIVE_SKILL_RE =
+  /(davinci|resolve|premiere|after\s*effects|photoshop|lightroom|photo|video|film|color|grad|edit|cinema|sound|blender)/i;
+
+function splitBioLead(bio: string): { lead: string; rest: string } {
+  const trimmed = bio.trim();
+  const match = trimmed.match(/^(.+?[.!?])(?:\s+([\s\S]+))?$/);
+  if (match && match[1]) {
+    return { lead: match[1].trim(), rest: (match[2] || "").trim() };
+  }
+  return { lead: trimmed, rest: "" };
+}
+
+export function PortfolioClient({ profile, items }: PortfolioClientProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [projectFilter, setProjectFilter] = useState<string>("all");
+  const [hasFilteredProjects, setHasFilteredProjects] = useState(false);
+  const [modalList, setModalList] = useState<PortfolioItem[]>([]);
+  const [modalIndex, setModalIndex] = useState<number>(-1);
+  const [showreelOpen, setShowreelOpen] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
+  const [navVisible, setNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: pageProgress } = useScroll();
+  const smoothProgress = useSpring(pageProgress, {
+    stiffness: 140,
+    damping: 26,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const portraitY = useTransform(heroScroll, [0, 1], [0, 72]);
+  const portraitScale = useTransform(heroScroll, [0, 1], [1, 1.06]);
+  const portraitOpacity = useTransform(heroScroll, [0, 0.92], [1, 0.18]);
+  const heroTextY = useTransform(heroScroll, [0, 1], [0, 38]);
+
+  // Navbar: blur on scroll, auto-hide when scrolling down, show when scrolling up
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setNavScrolled(y > 24);
+      if (y > lastScrollY.current && y > 60 && navVisible) {
+        setNavVisible(false);
+      } else if (y < lastScrollY.current && !navVisible) {
+        setNavVisible(true);
+      }
+      lastScrollY.current = y > 0 ? y : 0;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [navVisible]);
+
+  const projects = useMemo(
+    () => items.filter((i) => i.category === "project"),
+    [items]
+  );
+  const achievements = useMemo(
+    () => items.filter((i) => i.category === "achievement"),
+    [items]
+  );
+  const works = useMemo(
+    () => items.filter((i) => i.category === "work"),
+    [items]
+  );
+  const videos = useMemo(
+    () => items.filter((i) => i.category === "video"),
+    [items]
+  );
+
+  const projectFilters = useMemo(() => {
+    const present = new Set(projects.map((p) => p.projectStatus));
+    const list: Array<{ id: string; label: string }> = [
+      { id: "all", label: "All" },
+    ];
+    if (present.has("live")) list.push({ id: "live", label: "Live" });
+    if (present.has("open_source"))
+      list.push({ id: "open_source", label: "Open Source" });
+    if (present.has("in_progress"))
+      list.push({ id: "in_progress", label: "Prototype" });
+    return list;
+  }, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    if (projectFilter === "all") return projects;
+    return projects.filter((p) => p.projectStatus === projectFilter);
+  }, [projects, projectFilter]);
+
+  const openModal = (list: PortfolioItem[], item: PortfolioItem) => {
+    const idx = list.findIndex((i) => i.id === item.id);
+    setModalList(list);
+    setModalIndex(idx >= 0 ? idx : 0);
+  };
+
+  const activeModalItem =
+    modalIndex >= 0 && modalIndex < modalList.length
+      ? modalList[modalIndex]
+      : null;
+
+  const navLinks = useMemo(() => {
+    const links: Array<{ href: string; label: string }> = [];
+    if (profile.sections.projects && projects.length > 0) {
+      links.push({ href: "#projects", label: "Projects" });
+    }
+    if (profile.sections.achievements && achievements.length > 0) {
+      links.push({ href: "#achievements", label: "Wins" });
+    }
+    if (profile.sections.works && works.length > 0) {
+      links.push({ href: "#works", label: "Works" });
+    }
+    if (profile.sections.videos && videos.length > 0) {
+      links.push({ href: "#side-quests", label: "Side Quests" });
+    }
+    if (profile.sections.about) {
+      links.push({ href: "#about", label: "About" });
+    }
+    if (profile.sections.contact) {
+      links.push({ href: "#contact", label: "Contact" });
+    }
+    return links;
+  }, [
+    profile.sections,
+    projects.length,
+    achievements.length,
+    works.length,
+    videos.length,
+  ]);
+
+  const handleCopyEmail = async () => {
+    if (!profile.email) return;
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const showreelPoster =
+    profile.showreelPosterUrl ||
+    getVideoPosterFallback(videos[0]?.coverUrl || "", profile.showreelUrl);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-screen bg-[#070709] text-[#f4f3ef]">
+        {/* Fluid topographic silk ribbon backdrop */}
+        <AnimatedBackdrop />
+
+        {/* Page loading screen */}
+        <LoadingScreen profile={profile} />
+
+        {/* Precision spring-delayed magnetic cursor */}
+        <Cursor />
+
+        {/* Subtle scroll progress hairline */}
+        <motion.div
+          style={{ scaleX: smoothProgress }}
+          className="fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#e8a855]/30 via-[#e8a855] to-[#f5c98a]"
+        />
+
+        {/* Minimal Floating Glass Navbar (no Admin link) */}
+        <motion.header
+          initial={{ y: -120, opacity: 0 }}
+          animate={{
+            y: navVisible ? 0 : -120,
+            opacity: navVisible ? 1 : 0,
+          }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className={`fixed top-0 left-0 right-0 z-40 px-4 pt-4 sm:px-6 transition-all duration-300 ${navScrolled ? "shadow-[0_20px_60px_rgba(0,0,0,0.6)]" : "shadow-[0_14px_44px_rgba(0,0,0,0.45)]"}`}
+        >
+          <div
+            className={`mx-auto flex max-w-6xl items-center justify-between rounded-full px-5 py-3 transition-all duration-300 ${navScrolled ? "glass-surface backdrop-blur-2xl border-white/12" : "glass-surface"}`}
+          >
+            <a
+              href="#top"
+              className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.18em] text-[#f4f3ef]"
+            >
+              <span>{profile.brandName}</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e8a855]" />
+            </a>
+
+            <nav className="hidden md:flex items-center gap-7">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  data-cursor="grow"
+                  className="text-xs font-medium tracking-wide text-zinc-400 transition hover:text-[#f4f3ef]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-2.5">
+              {profile.sections.contact && (
+                <a
+                  href="#contact"
+                  className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#f4f3ef] px-4 py-1.5 text-xs font-semibold text-[#070709] transition hover:bg-[#e8a855]"
+                >
+                  Contact
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label="Toggle navigation"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 text-zinc-200 md:hidden"
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <Menu className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="mx-auto mt-2 max-w-6xl rounded-2xl glass-surface p-3 md:hidden"
+              >
+                <nav className="flex flex-col gap-1">
+                  {navLinks.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-xl px-3.5 py-2.5 text-sm text-zinc-200 transition hover:bg-white/5 hover:text-[#e8a855]"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.header>
+
+        {/* Full-Height Hero with Seamlessly Blended Portrait */}
+        <section
+          id="top"
+          ref={heroRef}
+          className="relative z-10 min-h-[92vh] sm:min-h-screen flex items-center overflow-hidden pt-24 pb-16"
+        >
+          {/* Blended Portrait Layer — fades invisibly into the animated dark background */}
+          {profile.portraitUrl && (
+            <motion.div
+              style={{
+                y: portraitY,
+                scale: portraitScale,
+                opacity: portraitOpacity,
+              }}
+              initial={{ opacity: 0, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.15, ease: EASE }}
+              className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[62%] lg:w-[56%] flex items-end justify-center md:justify-end"
+            >
+              {/* Soft warm halo directly behind the silhouette */}
+              <div
+                aria-hidden="true"
+                className="absolute right-[10%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(232,168,85,0.16)_0%,rgba(232,168,85,0.02)_52%,transparent_72%)] blur-3xl"
+              />
+
+              <div className="relative h-[80vh] sm:h-[90vh] w-full max-w-[780px] hero-portrait-mask">
+                <img
+                  src={profile.portraitUrl}
+                  alt={profile.displayName}
+                  className="h-full w-full object-cover object-top filter contrast-[1.06] brightness-[0.88] saturate-[0.72] opacity-85 md:opacity-95"
+                />
+                {/* Extra smooth directional obsidian dissolves so portrait never looks pasted */}
+                <div className="absolute inset-0 bg-gradient-to-r from-[#060608]/78 via-[#060608]/18 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060608]/72 via-transparent to-[#060608]/32" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_60%_38%,rgba(232,168,85,0.08),transparent_60%)] mix-blend-screen" />
+              </div>
+            </motion.div>
+          )}
+
+          {/* Extra left readability wash (lightened so animated backdrop flows through) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060608]/58 via-[#060608]/22 to-transparent md:from-[#060608]/45 md:via-transparent"
+          />
+          {/* Subtle bottom fade into sections */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060608]/55 via-[#060608]/18 to-transparent"
+          />
+
+          <motion.div
+            style={{ y: heroTextY }}
+            className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-6"
+          >
+            <div className="max-w-xl space-y-6">
+              {profile.availabilityEnabled && profile.availabilityText && (
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-black/35 px-3 py-1 backdrop-blur-md"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 status-pulse" />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-300">
+                    {profile.availabilityText}
+                  </span>
+                </motion.div>
+              )}
+
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, delay: 0.16, ease: EASE }}
+                className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#e8a855]"
+              >
+                <Typewriter text={profile.eyebrow} speed={35} delay={80} />
+              </motion.p>
+
+              <motion.h1
+                initial={{ opacity: 0, y: 22 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.78, delay: 0.24, ease: EASE }}
+                className="font-display text-5xl sm:text-7xl font-semibold leading-[0.98] tracking-[-0.035em] text-[#f4f3ef]"
+              >
+                {profile.heroHeadline}
+                <br />
+                {profile.heroAccent && (
+                  <span className="font-serif italic font-normal text-[#f2c482] tracking-normal">
+                    {profile.heroAccent}
+                  </span>
+                )}
+              </motion.h1>
+
+              {profile.heroSubheadline && (
+                <motion.p
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.34, ease: EASE }}
+                  className="text-base sm:text-lg text-zinc-400 font-light tracking-wide"
+                >
+                  {profile.heroSubheadline}
+                </motion.p>
+              )}
+
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.44, ease: EASE }}
+                className="flex flex-wrap items-center gap-3 pt-2"
+              >
+                <a
+                  href="#projects"
+                  data-cursor="grow"
+                  className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] shadow-[0_12px_36px_-10px_rgba(232,168,85,0.55)]"
+                >
+                  Projects
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+                {profile.sections.achievements && achievements.length > 0 && (
+                  <a
+                    href="#achievements"
+                    data-cursor="grow"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-black/30 px-5 py-3 text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-[#e8a855]/45 hover:text-white"
+                  >
+                    <Trophy className="h-4 w-4 text-[#e8a855]" />
+                    Hackathons
+                  </a>
+                )}
+              </motion.div>
+
+              {/* Minimal stats strip */}
+              {profile.stats.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.56, ease: EASE }}
+                  className="flex flex-wrap items-center gap-8 pt-6 border-t border-white/8 max-w-md"
+                >
+                  {profile.stats.slice(0, 3).map((stat) => (
+                    <div key={stat.id}>
+                      <p className="font-display text-2xl font-semibold text-[#f4f3ef]">
+                        {stat.value}
+                      </p>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+                        {stat.label}
+                      </p>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+          </motion.div>
+        </section>
+
+        <main className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 space-y-28 sm:space-y-36 pb-24">
+          {/* 01 / Projects (Primary — Websites, Apps, Prototypes) */}
+          {profile.sections.projects && projects.length > 0 && (
+            <section id="projects" className="scroll-mt-28 space-y-9">
+              <motion.div
+                variants={fadeInUp}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.65, ease: EASE }}
+                className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-5"
+              >
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+                    01 · Selected Builds
+                  </p>
+                  <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
+                    Projects{" "}
+                    <span className="font-serif italic font-normal text-[#f2c482]">
+                      &amp; Prototypes
+                    </span>
+                  </h2>
+                </div>
+
+                {projectFilters.length > 2 && (
+                  <div className="inline-flex flex-wrap gap-1 rounded-full border border-white/10 bg-white/[0.02] p-1">
+                    {projectFilters.map((tab) => {
+                      const active = projectFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setHasFilteredProjects(true);
+                            setProjectFilter(tab.id);
+                          }}
+                          className={`relative rounded-full px-3.5 py-1.5 font-mono text-[11px] transition ${
+                            active
+                              ? "text-[#070709] font-medium"
+                              : "text-zinc-400 hover:text-zinc-100"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="project-filter-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 360,
+                                damping: 32,
+                              }}
+                              className="absolute inset-0 rounded-full bg-[#e8a855]"
+                            />
+                          )}
+                          <span className="relative z-10">{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </motion.div>
+
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredProjects.map((item, idx) => {
+                  const statusMeta = projectStatusMeta(item.projectStatus);
+                  const isLead =
+                    projectFilter === "all" &&
+                    idx === 0 &&
+                    filteredProjects.length >= 3;
+                  return (
+                    <SpotlightCard
+                      key={item.id}
+                      delay={idx * 0.06}
+                      immediate={hasFilteredProjects}
+                      className={isLead ? "md:col-span-2 lg:col-span-2" : ""}
+                    >
+                      <div className="flex h-full flex-col">
+                        <button
+                          type="button"
+                          data-cursor="view"
+                          onClick={() => openModal(filteredProjects, item)}
+                          className={`relative w-full overflow-hidden bg-black text-left ${
+                            isLead ? "aspect-[16/8.5]" : aspectRatioClass("16:9")
+                          }`}
+                        >
+                          {item.coverUrl ? (
+                            <img
+                              src={item.coverUrl}
+                              alt={item.title}
+                              className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600">
+                              <Code2 className="h-9 w-9" />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                          <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider backdrop-blur-md ${statusMeta.tone}`}
+                            >
+                              {statusMeta.label}
+                            </span>
+                            <span className="font-mono text-[10px] text-zinc-300 bg-black/45 px-2 py-0.5 rounded-full backdrop-blur-md">
+                              {item.year}
+                            </span>
+                          </div>
+                        </button>
+
+                        <div className="flex flex-1 flex-col justify-between p-5 gap-4">
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => openModal(filteredProjects, item)}
+                              className="text-left"
+                            >
+                              <h3 className="font-display text-xl font-semibold text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
+                                {item.title}
+                              </h3>
+                            </button>
+                            {item.subtitle && (
+                              <p className="mt-1.5 text-sm text-zinc-400 line-clamp-2">
+                                {item.subtitle}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 border-t border-white/8 pt-3.5">
+                            <div className="flex flex-wrap gap-1.5 min-w-0">
+                              {item.tags.slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded-md border border-white/8 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-zinc-400"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-3 shrink-0">
+                              {item.repoUrl && (
+                                <a
+                                  href={item.repoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`${item.title} code`}
+                                  className="text-zinc-400 transition hover:text-white"
+                                >
+                                  <Code2 className="h-4 w-4" />
+                                </a>
+                              )}
+                              {item.externalUrl && (
+                                <a
+                                  href={item.externalUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`${item.title} live`}
+                                  className="text-[#e8a855] transition hover:text-[#f5c98a]"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </SpotlightCard>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 01b / Featured — Horizontal Scroll */}
+          {projects.length > 0 && (
+            <HorizontalScroll
+              items={projects.slice(0, 6)}
+              heading="Featured Builds"
+              eyebrow="Scroll sideways"
+            />
+          )}
+
+          {/* 02 / Achievements — Hackathons & Competitions Won */}
+          {profile.sections.achievements && achievements.length > 0 && (
+            <section id="achievements" className="scroll-mt-28 space-y-9">
+              <motion.div
+                variants={fadeInUp}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.65, ease: EASE }}
+                className="border-b border-white/8 pb-5"
+              >
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+                  02 · Competitions &amp; Hackathons
+                </p>
+                <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
+                  Wins &amp;{" "}
+                  <span className="font-serif italic font-normal text-[#f2c482]">
+                    Recognition
+                  </span>
+                </h2>
+              </motion.div>
+
+              <div className="divide-y divide-white/8 rounded-2xl border border-white/10 bg-[#0d0d12]/36 backdrop-blur-md overflow-hidden">
+                {achievements.map((item, idx) => (
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    data-cursor="open"
+                    initial={{ opacity: 0, x: -16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{
+                      duration: 0.5,
+                      delay: idx * 0.06,
+                      ease: EASE,
+                    }}
+                    onClick={() => openModal(achievements, item)}
+                    className="group w-full text-left flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 transition hover:bg-white/[0.04]"
+                  >
+                    <div className="flex items-center gap-4 sm:w-36 shrink-0">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8a855]/25 bg-[#e8a855]/10 text-[#e8a855] transition group-hover:scale-105 group-hover:border-[#e8a855]/60">
+                        {idx === 0 ? (
+                          <Trophy className="h-4 w-4" />
+                        ) : (
+                          <Award className="h-4 w-4" />
+                        )}
+                      </span>
+                      <span className="font-mono text-xs text-zinc-500">
+                        {item.dateLabel || item.year}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-display text-lg font-medium text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
+                        {item.title}
+                      </h3>
+                      {item.issuer && (
+                        <p className="mt-0.5 text-xs font-mono uppercase tracking-wider text-zinc-500">
+                          {item.issuer}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                      {item.metrics && (
+                        <span className="rounded-full border border-[#e8a855]/25 bg-[#e8a855]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#f5c98a]">
+                          {item.metrics}
+                        </span>
+                      )}
+                      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#e8a855]" />
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 03 / Optional Works (Engineering / Case Studies if enabled) */}
+          {profile.sections.works && works.length > 0 && (
+            <section id="works" className="scroll-mt-28 space-y-9">
+              <motion.div
+                variants={fadeInUp}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.65, ease: EASE }}
+                className="border-b border-white/8 pb-5"
+              >
+                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+                  03 · Selected Works
+                </p>
+                <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
+                  Case{" "}
+                  <span className="font-serif italic font-normal text-[#f2c482]">
+                    Studies
+                  </span>
+                </h2>
+              </motion.div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                {works.map((item, idx) => (
+                  <SpotlightCard key={item.id} delay={idx * 0.06}>
+                    <button
+                      type="button"
+                      data-cursor="view"
+                      onClick={() => openModal(works, item)}
+                      className="w-full text-left"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                        {item.coverUrl ? (
+                          <img
+                            src={item.coverUrl}
+                            alt={item.title}
+                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600">
+                            <Sparkles className="h-8 w-8" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                        <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+                          <h3 className="font-display text-xl font-semibold text-white">
+                            {item.title}
+                          </h3>
+                          <span className="font-mono text-xs text-zinc-300">
+                            {item.year}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </SpotlightCard>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 04 / Side Quests — Video Edits & Visuals */}
+          {profile.sections.videos && videos.length > 0 && (
+            <section id="side-quests" className="scroll-mt-28 space-y-8">
+              <motion.div
+                variants={fadeInUp}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.65, ease: EASE }}
+                className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-5"
+              >
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-zinc-400">
+                    Side Quest · Creative
+                  </p>
+                  <h2 className="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-100">
+                    Edits{" "}
+                    <span className="font-serif italic font-normal text-[#f2c482]">
+                      &amp; Visuals
+                    </span>
+                  </h2>
+                </div>
+
+                {profile.showreelUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setShowreelOpen(true)}
+                    className="inline-flex w-fit items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-zinc-200 transition hover:border-[#e8a855]/45 hover:text-[#f5c98a]"
+                  >
+                    <Play className="h-3 w-3 fill-current text-[#e8a855]" />
+                    Showreel
+                  </button>
+                )}
+              </motion.div>
+
+              <div
+                className={
+                  videos.length === 2 &&
+                  videos.some((v) => v.videoAspect === "9:16") &&
+                  videos.some((v) => v.videoAspect !== "9:16")
+                    ? "grid gap-5 md:grid-cols-[minmax(0,2.25fr)_minmax(240px,1fr)] md:h-[420px]"
+                    : "grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-stretch"
+                }
+              >
+                {videos.map((item, idx) => (
+                  <SideQuestCard
+                    key={item.id}
+                    item={item}
+                    delay={idx * 0.06}
+                    onSelect={(selected) => openModal(videos, selected)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 05 / About & Stack (Open Editorial Layout) */}
+          {profile.sections.about && (() => {
+            const { lead, rest } = splitBioLead(profile.bio || "");
+            const coreSkills = profile.skills.filter(
+              (s) => !CREATIVE_SKILL_RE.test(s)
+            );
+            const sideSkills = profile.skills.filter((s) =>
+              CREATIVE_SKILL_RE.test(s)
+            );
+            const thirdLabel = profile.location ? "Based" : "Status";
+            const thirdValue =
+              profile.location ||
+              (profile.availabilityEnabled && profile.availabilityText
+                ? profile.availabilityText
+                : "Available");
+
+            return (
+              <section id="about" className="scroll-mt-28 space-y-10">
+                <motion.div
+                  variants={fadeInUp}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true, amount: "some" }}
+                  transition={{ duration: 0.65, ease: EASE }}
+                  className="border-b border-white/8 pb-5"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+                    About
+                  </p>
+                  <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
+                    Behind{" "}
+                    <span className="font-serif italic font-normal text-[#f2c482]">
+                      the code.
+                    </span>
+                  </h2>
+                </motion.div>
+
+                <div className="grid gap-12 lg:grid-cols-[1.1fr_0.95fr] lg:gap-16 items-start">
+                  {/* Left: Editorial statement + crisp hairline facts */}
+                  <motion.div
+                    variants={fadeInUp}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.7, ease: EASE }}
+                    className="space-y-7"
+                  >
+                    {lead && (
+                      <p className="font-display text-2xl sm:text-[1.85rem] font-medium leading-[1.35] tracking-[-0.02em] text-[#f4f3ef]">
+                        {lead}
+                      </p>
+                    )}
+                    {rest && (
+                      <p className="max-w-lg text-sm sm:text-base leading-relaxed text-zinc-400 whitespace-pre-line">
+                        {rest}
+                      </p>
+                    )}
+
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-6 border-t border-white/10 pt-6">
+                      <div>
+                        <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                          Focus
+                        </dt>
+                        <dd className="mt-1.5 text-sm font-medium text-zinc-100">
+                          Web &amp; Prototypes
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                          Side Quest
+                        </dt>
+                        <dd className="mt-1.5 text-sm font-medium text-zinc-100">
+                          Film &amp; Edits
+                        </dd>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                          {thirdLabel}
+                        </dt>
+                        <dd className="mt-1.5 text-sm font-medium text-[#f5c98a]">
+                          {thirdValue}
+                        </dd>
+                      </div>
+                    </dl>
+                  </motion.div>
+
+                  {/* Right: Minimal architectural Stack panel */}
+                  {profile.skills.length > 0 && (
+                    <SpotlightCard delay={0.08} className="p-6 sm:p-8">
+                      <div className="space-y-7">
+                        {coreSkills.length > 0 && (
+                          <div className="space-y-4">
+                            <div className="flex items-center justify-between border-b border-white/8 pb-3">
+                              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+                                Core Stack
+                              </span>
+                              <span className="font-mono text-[10px] text-[#e8a855]">
+                                {String(coreSkills.length).padStart(2, "0")}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2">
+                              {coreSkills.map((skill, idx) => (
+                                <motion.span
+                                  key={skill}
+                                  initial={{ opacity: 0, y: 8 }}
+                                  whileInView={{ opacity: 1, y: 0 }}
+                                  viewport={{ once: true, amount: "some" }}
+                                  transition={{
+                                    duration: 0.35,
+                                    delay: idx * 0.035,
+                                    ease: EASE,
+                                  }}
+                                  whileHover={{ y: -2 }}
+                                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#e8a855]/45 hover:bg-[#e8a855]/[0.07] hover:text-white"
+                                >
+                                  <span className="h-1 w-1 rounded-full bg-[#e8a855]/80" />
+                                  {skill}
+                                </motion.span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {sideSkills.length > 0 && (
+                          <div className="space-y-3 border-t border-white/8 pt-5">
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+                                Creative Tools
+                              </span>
+                              <span className="font-mono text-[10px] text-zinc-600">
+                                Side Quest
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {sideSkills.map((skill) => (
+                                <span
+                                  key={skill}
+                                  className="rounded-full border border-white/8 bg-transparent px-3 py-1.5 font-mono text-[11px] text-zinc-400 transition hover:border-white/25 hover:text-zinc-200"
+                                >
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </SpotlightCard>
+                  )}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* 06 / Minimal Contact */}
+          {profile.sections.contact && (
+            <motion.section
+              id="contact"
+              variants={fadeInUp}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.7, ease: EASE }}
+              className="scroll-mt-28 rounded-3xl border border-white/10 hero-glow p-10 sm:p-16 text-center backdrop-blur-sm"
+            >
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#e8a855]">
+                Contact
+              </p>
+              <h2 className="mx-auto mt-4 max-w-xl font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+                Let&apos;s build something{" "}
+                <span className="font-serif italic font-normal text-[#f2c482]">
+                  remarkable.
+                </span>
+              </h2>
+
+              {profile.email && (
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href={`mailto:${profile.email}`}
+                    data-cursor="grow"
+                    className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a]"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {profile.email}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/30"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-400" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {profile.socials.length > 0 && (
+                <div className="mt-9 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
+                  {profile.socials.map((soc) => (
+                    <a
+                      key={soc.id}
+                      href={soc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400 transition hover:text-[#e8a855]"
+                    >
+                      {soc.label}
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </motion.section>
+          )}
+        </main>
+
+        {/* Minimal Footer — zero admin link */}
+        <footer className="relative z-10 border-t border-white/8 bg-[#050507]/38 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="font-display text-xs font-semibold tracking-[0.18em] text-zinc-300">
+              {profile.brandName}
+              <span className="ml-2 font-mono text-[10px] font-normal tracking-normal text-zinc-600">
+                © {new Date().getFullYear()} {profile.displayName}
+              </span>
+            </p>
+            {profile.footerNote && (
+              <p className="text-[11px] text-zinc-600">{profile.footerNote}</p>
+            )}
+          </div>
+        </footer>
+
+        {/* Animated Item Detail / Lightbox Modal */}
+        <ItemModal
+          item={activeModalItem}
+          onClose={() => {
+            setModalIndex(-1);
+            setModalList([]);
+          }}
+          hasPrev={modalIndex > 0}
+          hasNext={modalIndex >= 0 && modalIndex < modalList.length - 1}
+          onPrev={() => setModalIndex((i) => Math.max(0, i - 1))}
+          onNext={() =>
+            setModalIndex((i) => Math.min(modalList.length - 1, i + 1))
+          }
+        />
+
+        {/* Animated Showreel Modal */}
+        <AnimatePresence>
+          {showreelOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Showreel player"
+              onClick={() => setShowreelOpen(false)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: 10 }}
+                transition={{ duration: 0.28, ease: EASE }}
+                className="relative w-full max-w-5xl rounded-2xl border border-white/12 bg-[#0b0b0f] p-4 sm:p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-4 flex items-center justify-between gap-4">
+                  <h3 className="font-display text-lg font-semibold text-white">
+                    {profile.showreelTitle || "Side Quest Reel"}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowreelOpen(false)}
+                    aria-label="Close showreel"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-zinc-200 transition hover:border-[#e8a855]/45 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <MediaPlayer
+                  videoUrl={profile.showreelUrl}
+                  posterUrl={showreelPoster}
+                  title={profile.showreelTitle || "Reel"}
+                  aspect="16:9"
+                  autoPlay={Boolean(profile.showreelUrl)}
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+}
