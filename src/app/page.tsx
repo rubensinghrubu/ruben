@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   try {
     const { profile } = await getPublicSiteData();
     return {
-      title: `${profile.displayName} — Software Engineer & Builder`,
+      title: `${profile.displayName}`,
       description:
         profile.heroSubheadline ||
         "Websites, prototypes, hackathon wins, and creative side quests.",

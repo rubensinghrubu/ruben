@@ -273,15 +273,26 @@ export async function getAllSiteData(): Promise<{
         }
       : DEFAULT_SEED_DATA.profile;
 
+    let items = (itemsRes.data as DbItemRow[] | null)?.map(rowToItem) ?? [];
+
     if (!profileRes.data) {
       await supabase.from("portfolio_profile").upsert({
         id: 1,
         data: profile,
         updated_at: profile.updatedAt,
       });
+
+      if (items.length === 0 && DEFAULT_SEED_DATA.items.length > 0) {
+        const seedRows = DEFAULT_SEED_DATA.items.map(itemToRow);
+        const { error: seedErr } = await supabase
+          .from("portfolio_items")
+          .upsert(seedRows, { onConflict: "id" });
+        if (!seedErr) {
+          items = DEFAULT_SEED_DATA.items;
+        }
+      }
     }
 
-    const items = (itemsRes.data as DbItemRow[] | null)?.map(rowToItem) ?? [];
     return { profile, items: sortItems(items) };
   }
 

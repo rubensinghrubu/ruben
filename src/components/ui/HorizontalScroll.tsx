@@ -10,9 +10,18 @@ interface HorizontalScrollProps {
   heading: string;
   eyebrow: string;
   className?: string;
+  onSelectItem?: (item: PortfolioItem, sourceEl: HTMLElement | null) => void;
+  activeItemId?: string | null;
 }
 
-export function HorizontalScroll({ items, heading, eyebrow, className }: HorizontalScrollProps) {
+export function HorizontalScroll({
+  items,
+  heading,
+  eyebrow,
+  className,
+  onSelectItem,
+  activeItemId,
+}: HorizontalScrollProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -80,7 +89,7 @@ export function HorizontalScroll({ items, heading, eyebrow, className }: Horizon
         {/* Pinned horizontal track */}
         <motion.div
           style={{ x }}
-          className="relative h-[560px] sm:h-[660px] overflow-hidden rounded-3xl border border-white/8 bg-[#0c0c10]/22 backdrop-blur-sm p-8 sm:p-12 shadow-[0_30px_80px_rgba(0,0,0,0.45)]"
+          className="relative h-[560px] sm:h-[660px] overflow-hidden rounded-3xl border border-white/10 bg-[#0c0c10]/55 backdrop-blur-md p-8 sm:p-12 shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
         >
           {/* Inner scrollable track with snap points */}
           <div
@@ -108,10 +117,17 @@ export function HorizontalScroll({ items, heading, eyebrow, className }: Horizon
                 whileHover={{ scale: 1.03, y: -10 }}
                 whileTap={{ scale: 0.97 }}
                 data-cursor="view"
+                onClick={(e) => {
+                  const media = e.currentTarget.querySelector<HTMLElement>("[data-magic-media]");
+                  onSelectItem?.(item, media || e.currentTarget);
+                }}
                 className="flex w-[280px] sm:w-[340px] flex-col gap-3 shrink-0 scroll-snap-center cursor-pointer group"
               >
                 <div
-                  className={`relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-white/8 bg-black group ${item.coverUrl ? "" : "bg-zinc-950"}`}
+                  data-magic-media="true"
+                  className={`relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-white/8 bg-black group transition-opacity duration-200 ${
+                    item.coverUrl ? "" : "bg-zinc-950"
+                  } ${activeItemId === item.id ? "opacity-15" : "opacity-100"}`}
                 >
                   {item.coverUrl ? (
                     <img

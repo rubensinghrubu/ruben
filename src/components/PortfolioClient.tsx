@@ -35,7 +35,7 @@ import { AnimatedBackdrop } from "./AnimatedBackdrop";
 import { Cursor } from "./ui/Cursor";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { HorizontalScroll } from "./ui/HorizontalScroll";
-import { ItemModal } from "./ItemModal";
+import { ItemModal, type ModalOrigin } from "./ItemModal";
 import { MediaPlayer } from "./MediaPlayer";
 import { SpotlightCard } from "./SpotlightCard";
 import { Typewriter } from "./ui/Typewriter";
@@ -49,13 +49,18 @@ interface PortfolioClientProps {
 function SideQuestCard({
   item,
   delay,
+  lifted,
+  registerMediaRef,
   onSelect,
 }: {
   item: PortfolioItem;
   delay: number;
-  onSelect: (item: PortfolioItem) => void;
+  lifted: boolean;
+  registerMediaRef: (el: HTMLElement | null) => void;
+  onSelect: (item: PortfolioItem, sourceEl: HTMLElement | null) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaRef = useRef<HTMLDivElement | null>(null);
   const parsed = parseVideoSource(item.videoUrl);
   const poster = getVideoPosterFallback(item.coverUrl, item.videoUrl);
   const isVertical = item.videoAspect === "9:16";
@@ -75,13 +80,19 @@ function SideQuestCard({
       <button
         type="button"
         data-cursor="play"
-        onClick={() => onSelect(item)}
+        onClick={() => onSelect(item, mediaRef.current)}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
         className="w-full h-full flex flex-col text-left"
       >
         <div
-          className={`relative w-full h-full overflow-hidden bg-black ${
+          ref={(el) => {
+            mediaRef.current = el;
+            registerMediaRef(el);
+          }}
+          className={`relative w-full h-full overflow-hidden bg-black transition-opacity duration-200 ${
+            lifted ? "opacity-15" : "opacity-100"
+          } ${
             isVertical
               ? "aspect-[9/16] md:aspect-auto md:min-h-[360px]"
               : "aspect-video md:min-h-[360px]"
@@ -157,6 +168,10 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
   const [hasFilteredProjects, setHasFilteredProjects] = useState(false);
   const [modalList, setModalList] = useState<PortfolioItem[]>([]);
   const [modalIndex, setModalIndex] = useState<number>(-1);
+  const [modalOrigin, setModalOrigin] = useState<ModalOrigin | null>(null);
+  const [modalSourceGroup, setModalSourceGroup] = useState<string>("grid");
+  const [liftedItemId, setLiftedItemId] = useState<string | null>(null);
+  const mediaRefs = useRef<Map<string, HTMLElement>>(new Map());
   const [showreelOpen, setShowreelOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
@@ -231,10 +246,59 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
     return projects.filter((p) => p.projectStatus === projectFilter);
   }, [projects, projectFilter]);
 
-  const openModal = (list: PortfolioItem[], item: PortfolioItem) => {
+  const registerMediaRef = (group: string, id: string) => (el: HTMLElement | null) => {
+    const key = `${group}:${id}`;
+    if (el) {
+      mediaRefs.current.set(key, el);
+    } else {
+      mediaRefs.current.delete(key);
+    }
+  };
+
+  const buildOrigin = (
+    el: HTMLElement | null | undefined,
+    item: PortfolioItem,
+    radius = 16
+  ): ModalOrigin | null => {
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const computedRadius = Number.parseFloat(
+      window.getComputedStyle(el).borderRadius || String(radius)
+    );
+    return {
+      rect,
+      borderRadius: Number.isFinite(computedRadius) ? computedRadius : radius,
+      imageUrl: getVideoPosterFallback(item.coverUrl, item.videoUrl),
+    };
+  };
+
+  const openModal = (
+    list: PortfolioItem[],
+    item: PortfolioItem,
+    sourceEl?: HTMLElement | null,
+    group = "grid"
+  ) => {
+    const el = sourceEl || mediaRefs.current.get(`${group}:${item.id}`) || null;
+    const nextOrigin =
+      group === "achievements"
+        ? null
+        : buildOrigin(el, item, group === "featured" ? 16 : 12);
     const idx = list.findIndex((i) => i.id === item.id);
+    setModalSourceGroup(group);
+    setModalOrigin(nextOrigin);
     setModalList(list);
     setModalIndex(idx >= 0 ? idx : 0);
+  };
+
+  const getOriginForItem = (itemId: string): ModalOrigin | null => {
+    if (modalSourceGroup === "achievements") return null;
+    const targetItem = modalList.find((i) => i.id === itemId);
+    if (!targetItem) return null;
+    const el =
+      mediaRefs.current.get(`${modalSourceGroup}:${itemId}`) ||
+      mediaRefs.current.get(`projects:${itemId}`) ||
+      null;
+    return buildOrigin(el, targetItem, modalSourceGroup === "featured" ? 16 : 12);
   };
 
   const activeModalItem =
@@ -289,7 +353,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen bg-[#070709] text-[#f4f3ef]">
-        {/* Fluid topographic silk ribbon backdrop */}
+        {/* Pure black obsidian + interactive flashlight-reveal backdrop */}
         <AnimatedBackdrop />
 
         {/* Page loading screen */}
@@ -418,25 +482,20 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 <img
                   src={profile.portraitUrl}
                   alt={profile.displayName}
-                  className="h-full w-full object-cover object-top filter contrast-[1.06] brightness-[0.88] saturate-[0.72] opacity-85 md:opacity-95"
+                  className="h-full w-full object-cover object-top filter contrast-[1.06] brightness-[0.9] saturate-[0.76]"
                 />
-                {/* Extra smooth directional obsidian dissolves so portrait never looks pasted */}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#060608]/78 via-[#060608]/18 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#060608]/72 via-transparent to-[#060608]/32" />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_60%_38%,rgba(232,168,85,0.08),transparent_60%)] mix-blend-screen" />
               </div>
             </motion.div>
           )}
 
-          {/* Extra left readability wash (lightened so animated backdrop flows through) */}
+          {/* Ultra-light readability veil so liquid shader breathes clearly */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060608]/58 via-[#060608]/22 to-transparent md:from-[#060608]/45 md:via-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060608]/32 via-transparent to-transparent"
           />
-          {/* Subtle bottom fade into sections */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060608]/55 via-[#060608]/18 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#060608]/28 to-transparent"
           />
 
           <motion.div
@@ -622,8 +681,15 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                         <button
                           type="button"
                           data-cursor="view"
-                          onClick={() => openModal(filteredProjects, item)}
-                          className={`relative w-full overflow-hidden bg-black text-left ${
+                          ref={registerMediaRef("projects", item.id)}
+                          onClick={(e) =>
+                            openModal(filteredProjects, item, e.currentTarget, "projects")
+                          }
+                          className={`relative w-full overflow-hidden bg-black text-left transition-opacity duration-200 ${
+                            liftedItemId === item.id && modalSourceGroup === "projects"
+                              ? "opacity-15"
+                              : "opacity-100"
+                          } ${
                             isLead ? "aspect-[16/8.5]" : aspectRatioClass("16:9")
                           }`}
                         >
@@ -655,7 +721,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                           <div>
                             <button
                               type="button"
-                              onClick={() => openModal(filteredProjects, item)}
+                              onClick={() => openModal(filteredProjects, item, null, "projects")}
                               className="text-left"
                             >
                               <h3 className="font-display text-xl font-semibold text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
@@ -721,6 +787,11 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               items={projects.slice(0, 6)}
               heading="Featured Builds"
               eyebrow="Scroll sideways"
+              activeItemId={modalSourceGroup === "featured" ? liftedItemId : null}
+              onSelectItem={(item, el) => {
+                if (el) mediaRefs.current.set(`featured:${item.id}`, el);
+                openModal(projects.slice(0, 6), item, el, "featured");
+              }}
             />
           )}
 
@@ -760,7 +831,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                       delay: idx * 0.06,
                       ease: EASE,
                     }}
-                    onClick={() => openModal(achievements, item)}
+                    onClick={() => openModal(achievements, item, null, "achievements")}
                     className="group w-full text-left flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 transition hover:bg-white/[0.04]"
                   >
                     <div className="flex items-center gap-4 sm:w-36 shrink-0">
@@ -829,8 +900,13 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                     <button
                       type="button"
                       data-cursor="view"
-                      onClick={() => openModal(works, item)}
-                      className="w-full text-left"
+                      ref={registerMediaRef("works", item.id)}
+                      onClick={(e) => openModal(works, item, e.currentTarget, "works")}
+                      className={`w-full text-left transition-opacity duration-200 ${
+                        liftedItemId === item.id && modalSourceGroup === "works"
+                          ? "opacity-15"
+                          : "opacity-100"
+                      }`}
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
                         {item.coverUrl ? (
@@ -910,7 +986,11 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                     key={item.id}
                     item={item}
                     delay={idx * 0.06}
-                    onSelect={(selected) => openModal(videos, selected)}
+                    lifted={liftedItemId === item.id && modalSourceGroup === "videos"}
+                    registerMediaRef={registerMediaRef("videos", item.id)}
+                    onSelect={(selected, el) =>
+                      openModal(videos, selected, el, "videos")
+                    }
                   />
                 ))}
               </div>
@@ -1157,10 +1237,17 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
           </div>
         </footer>
 
-        {/* Animated Item Detail / Lightbox Modal */}
+        {/* Magic Move Shared-Element Item Modal */}
         <ItemModal
           item={activeModalItem}
+          origin={modalOrigin}
+          getOriginForItem={getOriginForItem}
+          onActiveCardChange={(active) =>
+            setLiftedItemId(active && activeModalItem ? activeModalItem.id : null)
+          }
           onClose={() => {
+            setLiftedItemId(null);
+            setModalOrigin(null);
             setModalIndex(-1);
             setModalList([]);
           }}

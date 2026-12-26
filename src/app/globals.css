@@ -45,33 +45,42 @@ body {
 
 /* Glass navigation & panels */
 .glass-surface {
-  background: rgba(12, 12, 18, 0.44);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 12, 18, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .glass-card {
   background: linear-gradient(
     180deg,
-    rgba(20, 20, 28, 0.34) 0%,
-    rgba(10, 10, 15, 0.46) 100%
+    rgba(20, 20, 28, 0.62) 0%,
+    rgba(10, 10, 15, 0.72) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .glass-card:hover {
-  border-color: rgba(232, 168, 85, 0.32);
+  border-color: rgba(232, 168, 85, 0.4);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 20, 28, 0.7) 0%,
+    rgba(10, 10, 15, 0.8) 100%
+  );
 }
 
-/* Seamless hero portrait alpha masking — dissolves all edges into #070709 */
+/* Seamless hero portrait alpha masking — feathered dissolve on all 4 edges */
 .hero-portrait-mask {
   -webkit-mask-image:
-    radial-gradient(ellipse 68% 76% at 54% 42%, #000 38%, rgba(0, 0, 0, 0.82) 56%, rgba(0, 0, 0, 0.32) 76%, transparent 98%);
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.16) 14%, rgba(0, 0, 0, 0.68) 34%, #000 52%, #000 88%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.5) 12%, #000 24%, #000 62%, transparent 94%);
+  -webkit-mask-composite: source-in;
   mask-image:
-    radial-gradient(ellipse 68% 76% at 54% 42%, #000 38%, rgba(0, 0, 0, 0.82) 56%, rgba(0, 0, 0, 0.32) 76%, transparent 98%);
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.16) 14%, rgba(0, 0, 0, 0.68) 34%, #000 52%, #000 88%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.5) 12%, #000 24%, #000 62%, transparent 94%);
+  mask-composite: intersect;
 }
 
 /* Secondary studio aura used softly in contact */
@@ -169,37 +178,6 @@ body {
   display: inline-block;
 }
 
-/* Volumetric diagonal studio beam motion */
-@keyframes beam-sway-a {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(-22deg) scale(1);
-    opacity: 0.78;
-  }
-  50% {
-    transform: translate3d(-4vw, 3vh, 0) rotate(-18deg) scale(1.08);
-    opacity: 1;
-  }
-}
-
-@keyframes beam-sway-b {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(16deg) scale(1.02);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translate3d(5vw, -3vh, 0) rotate(12deg) scale(0.95);
-    opacity: 0.92;
-  }
-}
-
-.animate-beam-a {
-  animation: beam-sway-a 22s ease-in-out infinite;
-}
-
-.animate-beam-b {
-  animation: beam-sway-b 28s ease-in-out infinite;
-}
-
 /* Custom precision magnetic cursor (fine-pointer desktop only) */
 body.custom-cursor-on,
 body.custom-cursor-on * {
@@ -217,10 +195,6 @@ body.custom-cursor-on [contenteditable="true"] {
    Allow reduced-motion users to opt out of JS-driven motion
    ======================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .animate-beam-a,
-  .animate-beam-b {
-    animation: none !important;
-  }
   *,
   *::before,
   *::after {
