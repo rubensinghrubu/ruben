@@ -122,6 +122,7 @@ export function MediaPlayer({
           <img
             src={posterUrl}
             alt={title}
+            referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full object-cover opacity-35"
           />
         )}
@@ -153,6 +154,7 @@ export function MediaPlayer({
           <img
             src={posterUrl}
             alt={title}
+            referrerPolicy="no-referrer"
             className="h-full w-full object-cover opacity-55"
           />
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 p-6 text-center">

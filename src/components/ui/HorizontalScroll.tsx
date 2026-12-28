@@ -112,6 +112,7 @@ export function HorizontalScroll({
                     <img
                       src={item.coverUrl}
                       alt={item.title}
+                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
                   ) : (

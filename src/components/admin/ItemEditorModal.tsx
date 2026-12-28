@@ -10,7 +10,11 @@ import type {
   VideoAspect,
 } from "@/lib/types";
 import { MediaPlayer } from "@/components/MediaPlayer";
-import { parseVideoSource } from "@/lib/video";
+import {
+  isGooglePhotosShareUrl,
+  normalizeImageUrl,
+  parseVideoSource,
+} from "@/lib/video";
 import { slugify } from "@/lib/validation";
 import { MediaUploader } from "./MediaUploader";
 
@@ -125,18 +129,84 @@ export function ItemEditorModal({
   const [form, setForm] = useState<ItemFormValues>(() =>
     buildInitial(initialItem, defaultCategory)
   );
+  const [initialSnapshot, setInitialSnapshot] = useState<string>(() =>
+    JSON.stringify(buildInitial(initialItem, defaultCategory))
+  );
   const [slugTouched, setSlugTouched] = useState(Boolean(initialItem));
   const [galleryInput, setGalleryInput] = useState("");
+  const [galleryError, setGalleryError] = useState("");
+  const [galleryAdding, setGalleryAdding] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [backdropPulse, setBackdropPulse] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
-    setForm(buildInitial(initialItem, defaultCategory));
+    const init = buildInitial(initialItem, defaultCategory);
+    setForm(init);
+    setInitialSnapshot(JSON.stringify(init));
     setSlugTouched(Boolean(initialItem));
     setGalleryInput("");
+    setGalleryError("");
+    setConfirmDiscard(false);
+    setBackdropPulse(false);
     setError("");
   }, [open, initialItem, defaultCategory]);
+
+  const isDirty = JSON.stringify(form) !== initialSnapshot;
+
+  const requestClose = () => {
+    if (saving) return;
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
+  const handleBackdropClick = () => {
+    // Do NOT accidentally close the edit modal when clicking outside!
+    setBackdropPulse(true);
+    window.setTimeout(() => setBackdropPulse(false), 320);
+  };
+
+  const handleAddGalleryUrl = async () => {
+    const trimmed = galleryInput.trim();
+    if (!trimmed) return;
+    setGalleryError("");
+
+    const normalized = normalizeImageUrl(trimmed);
+    if (isGooglePhotosShareUrl(normalized)) {
+      setGalleryAdding(true);
+      try {
+        const res = await fetch("/api/admin/resolve-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: normalized }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+          setGalleryError(
+            data.error ||
+              "Could not extract a direct image from that Google Photos link."
+          );
+          return;
+        }
+        setField("gallery", [...form.gallery, data.url]);
+        setGalleryInput("");
+        if (data.warning) setGalleryError(data.warning);
+      } catch {
+        setGalleryError("Could not resolve Google Photos link right now.");
+      } finally {
+        setGalleryAdding(false);
+      }
+      return;
+    }
+
+    setField("gallery", [...form.gallery, normalized]);
+    setGalleryInput("");
+  };
 
   if (!open) return null;
 
@@ -176,11 +246,11 @@ export function ItemEditorModal({
           title: form.title.trim(),
           subtitle: form.subtitle.trim(),
           description: form.description.trim(),
-          coverUrl: form.coverUrl.trim(),
+          coverUrl: normalizeImageUrl(form.coverUrl.trim()),
           videoUrl: form.videoUrl.trim(),
           videoAspect: form.videoAspect,
           videoDuration: form.videoDuration.trim(),
-          gallery: form.gallery.filter(Boolean),
+          gallery: form.gallery.filter(Boolean).map((u) => normalizeImageUrl(u)),
           tags,
           year: form.year.trim(),
           dateLabel: form.dateLabel.trim(),
@@ -208,49 +278,84 @@ export function ItemEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 backdrop-blur-sm"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-5 backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleBackdropClick();
+      }}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-4xl max-h-[92vh] flex-col rounded-2xl border border-white/12 bg-[#0d0d11] shadow-2xl overflow-hidden"
+        className={`flex w-full max-w-4xl max-h-[92dvh] sm:max-h-[92vh] flex-col rounded-t-2xl sm:rounded-2xl border bg-[#0d0d11] shadow-2xl overflow-hidden transition-colors duration-200 ${
+          backdropPulse ? "border-[#e8a855]/75" : "border-white/12"
+        }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/8 px-6 py-4 bg-[#0f0f14]">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-white">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-white/8 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#0f0f14]">
+          <div className="min-w-0">
+            <h2 className="font-display text-base sm:text-lg font-semibold text-white truncate">
               {initialItem ? "Edit Entry" : "Add New Portfolio Entry"}
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-[11px] sm:text-xs text-zinc-400">
               Upload covers, videos, embeds, links, and metadata.
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 text-zinc-300 transition hover:text-white"
+            onClick={requestClose}
+            aria-label="Close editor"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/12 text-zinc-300 transition hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        {/* Unsaved Changes Guard */}
+        {confirmDiscard && (
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 border-b border-amber-400/25 bg-amber-400/10 px-4 py-2.5 sm:px-6 text-xs text-amber-100">
+            <span>You have unsaved changes. Discard them?</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="rounded-lg border border-white/15 bg-black/35 px-3 py-1.5 text-[11px] font-medium text-zinc-100 hover:bg-black/50"
+              >
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDiscard(false);
+                  onClose();
+                }}
+                className="rounded-lg bg-red-500 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-400"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
           {error && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-200">
               {error}
             </div>
           )}
 
           {/* Category Tabs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {CATEGORIES.map((cat) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {CATEGORIES.map((cat, idx) => (
               <button
                 key={cat.value}
                 type="button"
                 onClick={() => setField("category", cat.value)}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
+                className={`rounded-xl border px-2.5 py-2.5 text-[11px] sm:text-xs font-medium leading-tight transition ${
+                  idx === CATEGORIES.length - 1
+                    ? "col-span-2 sm:col-span-1"
+                    : ""
+                } ${
                   form.category === cat.value
                     ? "border-[#e8a855] bg-[#e8a855]/15 text-[#f5c98a]"
                     : "border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-zinc-200"
@@ -348,7 +453,7 @@ export function ItemEditorModal({
           </div>
 
           {/* Publish Controls */}
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-3.5 py-3 sm:px-4">
             <div className="flex items-center gap-2">
               <label className="text-xs text-zinc-400">Visibility:</label>
               <select
@@ -451,7 +556,7 @@ export function ItemEditorModal({
                 <div
                   className={
                     form.videoAspect === "9:16"
-                      ? "max-w-[260px] mx-auto"
+                      ? "max-w-[220px] sm:max-w-[260px] mx-auto"
                       : "max-w-lg"
                   }
                 >
@@ -623,38 +728,47 @@ export function ItemEditorModal({
             <label className="block text-xs font-medium text-zinc-200">
               Additional Gallery Frames / Stills (Optional)
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 min-w-0">
               <input
                 type="text"
                 value={galleryInput}
-                onChange={(e) => setGalleryInput(e.target.value)}
-                placeholder="Paste image URL and click Add"
-                className="flex-1 rounded-lg border border-white/12 bg-black/40 px-3 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                onChange={(e) => {
+                  setGalleryInput(e.target.value);
+                  if (galleryError) setGalleryError("");
+                }}
+                placeholder="Paste direct image, Drive, or public Google Photos URL"
+                className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/40 px-3 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
               />
               <button
                 type="button"
-                onClick={() => {
-                  const trimmed = galleryInput.trim();
-                  if (!trimmed) return;
-                  setField("gallery", [...form.gallery, trimmed]);
-                  setGalleryInput("");
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-zinc-100 hover:border-white/30"
+                disabled={galleryAdding}
+                onClick={handleAddGalleryUrl}
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-zinc-100 hover:border-white/30 disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" />
+                {galleryAdding ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
                 Add
               </button>
             </div>
+            {galleryError && (
+              <p className="text-[11px] leading-snug text-amber-200/90">
+                {galleryError}
+              </p>
+            )}
             {form.gallery.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
                 {form.gallery.map((url, idx) => (
                   <div
                     key={`${url}-${idx}`}
                     className="group relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-black"
                   >
                     <img
-                      src={url}
+                      src={normalizeImageUrl(url)}
                       alt={`Gallery ${idx + 1}`}
+                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
                     />
                     <button
@@ -666,7 +780,7 @@ export function ItemEditorModal({
                         )
                       }
                       aria-label="Remove gallery image"
-                      className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-white opacity-0 transition group-hover:opacity-100 hover:bg-red-500"
+                      className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-white opacity-100 sm:opacity-0 transition sm:group-hover:opacity-100 hover:bg-red-500"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -678,18 +792,18 @@ export function ItemEditorModal({
         </div>
 
         {/* Footer actions */}
-        <div className="flex items-center justify-end gap-3 border-t border-white/8 bg-[#0f0f14] px-6 py-4">
+        <div className="shrink-0 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-3 border-t border-white/8 bg-[#0f0f14] px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg border border-white/12 px-4 py-2 text-xs font-medium text-zinc-300 transition hover:text-white"
+            onClick={requestClose}
+            className="rounded-lg border border-white/12 px-4 py-2.5 sm:py-2 text-xs font-medium text-zinc-300 transition hover:text-white"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#e8a855] px-5 py-2 text-xs font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#e8a855] px-4 sm:px-5 py-2.5 sm:py-2 text-xs font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

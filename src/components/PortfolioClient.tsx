@@ -103,6 +103,7 @@ function SideQuestCard({
             <img
               src={poster}
               alt={item.title}
+              referrerPolicy="no-referrer"
               className="h-full w-full object-cover transition duration-700 group-hover:scale-105 group-hover:opacity-90"
             />
           ) : (
@@ -533,6 +534,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 <img
                   src={profile.portraitUrl}
                   alt={profile.displayName}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-contain object-bottom md:object-right-bottom filter contrast-[1.06] brightness-[0.86] saturate-[0.84] drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
                 />
               </div>
@@ -751,6 +753,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                             <img
                               src={item.coverUrl}
                               alt={item.title}
+                              referrerPolicy="no-referrer"
                               className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                             />
                           ) : (
@@ -1042,6 +1045,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                                 <img
                                   src={item.coverUrl}
                                   alt={item.title}
+                                  referrerPolicy="no-referrer"
                                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                                 />
                               ) : (
@@ -1157,6 +1161,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                           <img
                             src={item.coverUrl}
                             alt={item.title}
+                            referrerPolicy="no-referrer"
                             className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                           />
                         ) : (

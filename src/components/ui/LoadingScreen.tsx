@@ -48,6 +48,7 @@ export function LoadingScreen({ profile }: LoadingScreenProps) {
                 <img
                   src={profile.loadingScreenImageUrl}
                   alt={text}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full rounded-full object-cover"
                 />
               ) : (

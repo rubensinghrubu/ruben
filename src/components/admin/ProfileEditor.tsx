@@ -48,9 +48,9 @@ export function ProfileEditor({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
+    <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-8 max-w-4xl">
       {/* Identity & Hero */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div>
           <h3 className="font-display text-lg font-semibold text-white">
             Hero &amp; Identity
@@ -165,7 +165,7 @@ export function ProfileEditor({
       </section>
 
       {/* Showreel & Portrait */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div>
           <h3 className="font-display text-lg font-semibold text-white">
             Showreel &amp; Portrait Media
@@ -232,7 +232,7 @@ export function ProfileEditor({
       </section>
 
       {/* Loading Screen */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div>
           <h3 className="font-display text-lg font-semibold text-white">
             Loading Screen
@@ -304,7 +304,7 @@ export function ProfileEditor({
       </section>
 
       {/* About, Contact & Section Visibility */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5">
         <h3 className="font-display text-lg font-semibold text-white">
           About, Contact &amp; Sections
         </h3>
@@ -368,7 +368,7 @@ export function ProfileEditor({
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400">
             Visible Portfolio Sections
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {(
               [
                 ["projects", "Projects (Websites & Apps)"],
@@ -393,7 +393,7 @@ export function ProfileEditor({
                       sections: { ...form.sections, [key]: e.target.checked },
                     })
                   }
-                  className="h-3.5 w-3.5 accent-[#e8a855]"
+                  className="h-3.5 w-3.5 shrink-0 accent-[#e8a855]"
                 />
                 {label}
               </label>
@@ -403,9 +403,9 @@ export function ProfileEditor({
       </section>
 
       {/* Stats & Socials */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-4">
-          <div className="flex items-center justify-between">
+      <div className="grid gap-5 sm:gap-6 md:grid-cols-2">
+        <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-semibold text-white">
               Hero Stats
             </h3>
@@ -421,7 +421,7 @@ export function ProfileEditor({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1 text-[11px] text-zinc-200 hover:border-white/25 disabled:opacity-40"
+              className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1 text-[11px] text-zinc-200 hover:border-white/25 disabled:opacity-40"
             >
               <Plus className="h-3 w-3" />
               Add
@@ -429,7 +429,7 @@ export function ProfileEditor({
           </div>
           <div className="space-y-2.5">
             {form.stats.map((stat, idx) => (
-              <div key={stat.id} className="flex gap-2">
+              <div key={stat.id} className="flex items-center gap-2 min-w-0">
                 <input
                   type="text"
                   value={stat.value}
@@ -439,7 +439,7 @@ export function ProfileEditor({
                     setForm({ ...form, stats: next });
                   }}
                   placeholder="24+"
-                  className="w-24 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                  className="w-20 shrink-0 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -450,17 +450,18 @@ export function ProfileEditor({
                     setForm({ ...form, stats: next });
                   }}
                   placeholder="Label"
-                  className="flex-1 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
                 />
                 <button
                   type="button"
+                  aria-label="Remove stat"
                   onClick={() =>
                     setForm({
                       ...form,
                       stats: form.stats.filter((s) => s.id !== stat.id),
                     })
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-400"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -469,8 +470,8 @@ export function ProfileEditor({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-4">
-          <div className="flex items-center justify-between">
+        <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-semibold text-white">
               Social Links
             </h3>
@@ -490,7 +491,7 @@ export function ProfileEditor({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1 text-[11px] text-zinc-200 hover:border-white/25 disabled:opacity-40"
+              className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1 text-[11px] text-zinc-200 hover:border-white/25 disabled:opacity-40"
             >
               <Plus className="h-3 w-3" />
               Add
@@ -498,18 +499,36 @@ export function ProfileEditor({
           </div>
           <div className="space-y-2.5">
             {form.socials.map((soc, idx) => (
-              <div key={soc.id} className="flex gap-2">
-                <input
-                  type="text"
-                  value={soc.label}
-                  onChange={(e) => {
-                    const next = [...form.socials];
-                    next[idx] = { ...soc, label: e.target.value };
-                    setForm({ ...form, socials: next });
-                  }}
-                  placeholder="YouTube"
-                  className="w-28 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
-                />
+              <div
+                key={soc.id}
+                className="flex flex-col gap-2 rounded-xl border border-white/8 bg-white/[0.02] p-2.5 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 min-w-0"
+              >
+                <div className="flex items-center gap-2 sm:w-28 sm:shrink-0">
+                  <input
+                    type="text"
+                    value={soc.label}
+                    onChange={(e) => {
+                      const next = [...form.socials];
+                      next[idx] = { ...soc, label: e.target.value };
+                      setForm({ ...form, socials: next });
+                    }}
+                    placeholder="YouTube"
+                    className="min-w-0 flex-1 sm:w-full rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove social link"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        socials: form.socials.filter((s) => s.id !== soc.id),
+                      })
+                    }
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-400 sm:hidden"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={soc.url}
@@ -519,17 +538,18 @@ export function ProfileEditor({
                     setForm({ ...form, socials: next });
                   }}
                   placeholder="https://..."
-                  className="flex-1 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
                 />
                 <button
                   type="button"
+                  aria-label="Remove social link"
                   onClick={() =>
                     setForm({
                       ...form,
                       socials: form.socials.filter((s) => s.id !== soc.id),
                     })
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-400"
+                  className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -539,11 +559,11 @@ export function ProfileEditor({
         </section>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />

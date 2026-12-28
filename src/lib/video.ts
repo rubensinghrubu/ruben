@@ -114,10 +114,46 @@ export function getVideoPosterFallback(
   coverUrl: string,
   videoUrl: string
 ): string {
-  if (coverUrl && isSafeUrl(coverUrl)) return coverUrl;
+  if (coverUrl && isSafeUrl(coverUrl)) return normalizeImageUrl(coverUrl);
   const parsed = parseVideoSource(videoUrl);
   if (parsed.kind === "youtube") return parsed.thumbnailUrl;
   return "";
+}
+
+export function isGooglePhotosShareUrl(rawUrl?: string | null): boolean {
+  const url = (rawUrl || "").trim();
+  if (!url || !isSafeUrl(url)) return false;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    return host === "photos.app.goo.gl" || host === "photos.google.com";
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeImageUrl(rawUrl?: string | null): string {
+  const url = (rawUrl || "").trim();
+  if (!url || !isSafeUrl(url)) return url;
+  if (url.startsWith("/")) return url;
+
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+
+    // Google Drive image share links -> direct high-res thumbnail URL
+    if (host === "drive.google.com") {
+      const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id = fileMatch?.[1] || parsed.searchParams.get("id") || "";
+      if (/^[a-zA-Z0-9_-]{10,}$/.test(id)) {
+        return `https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
+      }
+    }
+
+    return url;
+  } catch {
+    return url;
+  }
 }
 
 export function aspectRatioClass(aspect?: VideoAspect): string {

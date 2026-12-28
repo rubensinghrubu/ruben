@@ -127,6 +127,7 @@ export default async function ItemDetailPage({
                 <img
                   src={imgUrl}
                   alt={`${item.title} ${idx + 1}`}
+                  referrerPolicy="no-referrer"
                   className="w-full max-h-[75vh] object-contain mx-auto"
                 />
               </div>

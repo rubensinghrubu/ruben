@@ -532,6 +532,7 @@ export function ItemModal({
                         <img
                           src={selectedImage}
                           alt={renderedItem.title}
+                          referrerPolicy="no-referrer"
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -560,6 +561,7 @@ export function ItemModal({
                           <img
                             src={imgUrl}
                             alt={`${renderedItem.title} frame ${idx + 1}`}
+                            referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
                           />
                         </button>
@@ -733,6 +735,7 @@ export function ItemModal({
         <img
           ref={flyImgRef}
           alt=""
+          referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
         />
       </div>

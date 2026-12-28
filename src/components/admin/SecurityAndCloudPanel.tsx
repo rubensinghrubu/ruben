@@ -109,18 +109,18 @@ export function SecurityAndCloudPanel({
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-5 sm:space-y-8 max-w-4xl min-w-0">
       {/* Credentials */}
       <form
         onSubmit={handleUpdateCreds}
-        className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5"
+        className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5"
       >
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8a855]/30 bg-[#e8a855]/10 text-[#e8a855]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e8a855]/30 bg-[#e8a855]/10 text-[#e8a855]">
             <KeyRound className="h-4 w-4" />
           </div>
-          <div>
-            <h3 className="font-display text-lg font-semibold text-white">
+          <div className="min-w-0">
+            <h3 className="font-display text-base sm:text-lg font-semibold text-white">
               Admin Login Credentials
             </h3>
             <p className="text-xs text-zinc-400">
@@ -186,7 +186,7 @@ export function SecurityAndCloudPanel({
         <button
           type="submit"
           disabled={savingCreds}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#e8a855] px-5 py-2.5 text-xs font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#e8a855] px-5 py-2.5 text-xs font-semibold text-[#070709] transition hover:bg-[#f5c98a] disabled:opacity-60"
         >
           {savingCreds ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -198,13 +198,13 @@ export function SecurityAndCloudPanel({
       </form>
 
       {/* Active Backend & Cloud Deployment */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-5">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-zinc-200">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-zinc-200">
             <Cloud className="h-4 w-4" />
           </div>
-          <div>
-            <h3 className="font-display text-lg font-semibold text-white">
+          <div className="min-w-0">
+            <h3 className="font-display text-base sm:text-lg font-semibold text-white">
               Storage &amp; Cloud Deployment
             </h3>
             <p className="text-xs text-zinc-400">
@@ -248,11 +248,11 @@ export function SecurityAndCloudPanel({
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/8 bg-black/45 p-4 space-y-2">
+        <div className="rounded-xl border border-white/8 bg-black/45 p-3.5 sm:p-4 space-y-2 min-w-0 overflow-hidden">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#e8a855]">
             Vercel Production Env Vars
           </p>
-          <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-zinc-300">{`ADMIN_USERNAME=your-username
+          <pre className="max-w-full overflow-x-auto font-mono text-[10px] sm:text-[11px] leading-relaxed text-zinc-300">{`ADMIN_USERNAME=your-username
 ADMIN_PASSWORD=a-strong-password
 SESSION_SECRET=random-32-plus-char-secret
 
@@ -266,8 +266,8 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...`}</pre>
       </section>
 
       {/* Backup Export / Import */}
-      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-6 space-y-4">
-        <h3 className="font-display text-lg font-semibold text-white">
+      <section className="rounded-2xl border border-white/10 bg-[#0d0d11] p-4 sm:p-6 space-y-4">
+        <h3 className="font-display text-base sm:text-lg font-semibold text-white">
           Export &amp; Restore Backup
         </h3>
         <p className="text-xs text-zinc-400">
@@ -275,10 +275,10 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...`}</pre>
           Supabase or making major edits. (Password hashes are never included.)
         </p>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
           <a
             href="/api/admin/backup"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-zinc-100 transition hover:border-[#e8a855]/45 hover:text-[#f5c98a]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-zinc-100 transition hover:border-[#e8a855]/45 hover:text-[#f5c98a]"
           >
             <Download className="h-4 w-4" />
             Download JSON Backup
@@ -287,7 +287,7 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...`}</pre>
             type="button"
             disabled={importing}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-zinc-100 transition hover:border-white/30 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-zinc-100 transition hover:border-white/30 disabled:opacity-50"
           >
             {importing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
