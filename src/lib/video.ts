@@ -146,6 +146,8 @@ export function categoryLabel(category: ItemCategory): string {
       return "Side Quest";
     case "achievement":
       return "Competition";
+    case "certificate":
+      return "Certificate";
   }
 }
 
@@ -159,6 +161,8 @@ export function categoryPluralLabel(category: ItemCategory): string {
       return "Side Quests";
     case "achievement":
       return "Achievements";
+    case "certificate":
+      return "Certificates";
   }
 }
 

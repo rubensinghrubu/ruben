@@ -11,13 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
       title: `${profile.displayName}`,
       description:
         profile.heroSubheadline ||
-        "Websites, prototypes, hackathon wins, and creative side quests.",
+        "Websites, prototypes, competition wins, certificates, and creative side quests.",
     };
   } catch {
     return {
       title: "Portfolio — Software Engineer & Builder",
       description:
-        "Websites, prototypes, hackathon wins, and creative side quests.",
+        "Websites, prototypes, competition wins, certificates, and creative side quests.",
     };
   }
 }

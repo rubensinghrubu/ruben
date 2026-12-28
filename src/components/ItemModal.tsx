@@ -18,6 +18,7 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FileText,
   X,
 } from "lucide-react";
 import type { PortfolioItem } from "@/lib/types";
@@ -422,9 +423,11 @@ export function ItemModal({
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8a855]/30 bg-[#e8a855]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#f2c482]">
-                {renderedItem.category === "achievement" && (
+                {renderedItem.category === "achievement" ? (
                   <Award className="h-3 w-3" />
-                )}
+                ) : renderedItem.category === "certificate" ? (
+                  <FileText className="h-3 w-3" />
+                ) : null}
                 {categoryLabel(renderedItem.category)}
               </span>
               {renderedItem.year && (
@@ -681,7 +684,8 @@ export function ItemModal({
                   </dl>
 
                   <div className="flex flex-col gap-2.5 pt-2">
-                    {renderedItem.externalUrl && (
+                    {renderedItem.externalUrl &&
+                      renderedItem.category !== "certificate" && (
                       <a
                         href={renderedItem.externalUrl}
                         target="_blank"

@@ -16,9 +16,9 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FileText,
   Film,
   Mail,
-  Menu,
   Play,
   Sparkles,
   Trophy,
@@ -32,6 +32,7 @@ import {
   projectStatusMeta,
 } from "@/lib/video";
 import { AnimatedBackdrop } from "./AnimatedBackdrop";
+import { MobileBottomNav, type MobileNavItem } from "./MobileBottomNav";
 import { Cursor } from "./ui/Cursor";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { HorizontalScroll } from "./ui/HorizontalScroll";
@@ -94,7 +95,7 @@ function SideQuestCard({
             lifted ? "opacity-15" : "opacity-100"
           } ${
             isVertical
-              ? "aspect-[9/16] md:aspect-auto md:min-h-[360px]"
+              ? "aspect-[4/5] max-h-[440px] md:max-h-none md:aspect-auto md:min-h-[360px]"
               : "aspect-video md:min-h-[360px]"
           }`}
         >
@@ -163,9 +164,9 @@ function splitBioLead(bio: string): { lead: string; rest: string } {
 }
 
 export function PortfolioClient({ profile, items }: PortfolioClientProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState<string>("all");
   const [hasFilteredProjects, setHasFilteredProjects] = useState(false);
+  const [recognitionTab, setRecognitionTab] = useState<"achievements" | "certificates">("achievements");
   const [modalList, setModalList] = useState<PortfolioItem[]>([]);
   const [modalIndex, setModalIndex] = useState<number>(-1);
   const [modalOrigin, setModalOrigin] = useState<ModalOrigin | null>(null);
@@ -217,6 +218,10 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
   );
   const achievements = useMemo(
     () => items.filter((i) => i.category === "achievement"),
+    [items]
+  );
+  const certificates = useMemo(
+    () => items.filter((i) => i.category === "certificate"),
     [items]
   );
   const works = useMemo(
@@ -311,8 +316,11 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
     if (profile.sections.projects && projects.length > 0) {
       links.push({ href: "#projects", label: "Projects" });
     }
-    if (profile.sections.achievements && achievements.length > 0) {
-      links.push({ href: "#achievements", label: "Wins" });
+    if (
+      (profile.sections.achievements && achievements.length > 0) ||
+      (profile.sections.certificates && certificates.length > 0)
+    ) {
+      links.push({ href: "#achievements", label: "Achievements" });
     }
     if (profile.sections.works && works.length > 0) {
       links.push({ href: "#works", label: "Works" });
@@ -331,6 +339,72 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
     profile.sections,
     projects.length,
     achievements.length,
+    certificates.length,
+    works.length,
+    videos.length,
+  ]);
+
+  const mobileDockItems = useMemo<MobileNavItem[]>(() => {
+    const list: MobileNavItem[] = [
+      { href: "#top", id: "top", label: "Home", icon: "home" },
+    ];
+    if (profile.sections.projects && projects.length > 0) {
+      list.push({
+        href: "#projects",
+        id: "projects",
+        label: "Projects",
+        icon: "projects",
+      });
+    }
+    if (
+      (profile.sections.achievements && achievements.length > 0) ||
+      (profile.sections.certificates && certificates.length > 0)
+    ) {
+      list.push({
+        href: "#achievements",
+        id: "achievements",
+        label: "Awards",
+        icon: "achievements",
+      });
+    }
+    if (profile.sections.works && works.length > 0) {
+      list.push({
+        href: "#works",
+        id: "works",
+        label: "Works",
+        icon: "works",
+      });
+    }
+    if (profile.sections.videos && videos.length > 0) {
+      list.push({
+        href: "#side-quests",
+        id: "side-quests",
+        label: "Edits",
+        icon: "videos",
+      });
+    }
+    if (profile.sections.about) {
+      list.push({
+        href: "#about",
+        id: "about",
+        label: "About",
+        icon: "about",
+      });
+    }
+    if (profile.sections.contact) {
+      list.push({
+        href: "#contact",
+        id: "contact",
+        label: "Contact",
+        icon: "contact",
+      });
+    }
+    return list;
+  }, [
+    profile.sections,
+    projects.length,
+    achievements.length,
+    certificates.length,
     works.length,
     videos.length,
   ]);
@@ -368,7 +442,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
           className="fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-gradient-to-r from-[#e8a855]/30 via-[#e8a855] to-[#f5c98a]"
         />
 
-        {/* Minimal Floating Glass Navbar (no Admin link) */}
+        {/* Desktop Floating Glass Navbar (md+) */}
         <motion.header
           initial={{ y: -120, opacity: 0 }}
           animate={{
@@ -376,7 +450,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
             opacity: navVisible ? 1 : 0,
           }}
           transition={{ duration: 0.35, ease: EASE }}
-          className={`fixed top-0 left-0 right-0 z-40 px-4 pt-4 sm:px-6 transition-all duration-300 ${navScrolled ? "shadow-[0_20px_60px_rgba(0,0,0,0.6)]" : "shadow-[0_14px_44px_rgba(0,0,0,0.45)]"}`}
+          className={`hidden md:block fixed top-0 left-0 right-0 z-40 px-6 pt-4 transition-all duration-300 ${navScrolled ? "shadow-[0_20px_60px_rgba(0,0,0,0.6)]" : "shadow-[0_14px_44px_rgba(0,0,0,0.45)]"}`}
         >
           <div
             className={`mx-auto flex max-w-6xl items-center justify-between rounded-full px-5 py-3 transition-all duration-300 ${navScrolled ? "glass-surface backdrop-blur-2xl border-white/12" : "glass-surface"}`}
@@ -389,7 +463,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               <span className="h-1.5 w-1.5 rounded-full bg-[#e8a855]" />
             </a>
 
-            <nav className="hidden md:flex items-center gap-7">
+            <nav className="flex items-center gap-7">
               {navLinks.map((link) => (
                 <a
                   key={link.href}
@@ -406,60 +480,37 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               {profile.sections.contact && (
                 <a
                   href="#contact"
-                  className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#f4f3ef] px-4 py-1.5 text-xs font-semibold text-[#070709] transition hover:bg-[#e8a855]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#f4f3ef] px-4 py-1.5 text-xs font-semibold text-[#070709] transition hover:bg-[#e8a855]"
                 >
                   Contact
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                aria-label="Toggle navigation"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 text-zinc-200 md:hidden"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-4 w-4" />
-                ) : (
-                  <Menu className="h-4 w-4" />
-                )}
-              </button>
             </div>
           </div>
-
-          <AnimatePresence>
-            {mobileMenuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="mx-auto mt-2 max-w-6xl rounded-2xl glass-surface p-3 md:hidden"
-              >
-                <nav className="flex flex-col gap-1">
-                  {navLinks.map((link) => (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="rounded-xl px-3.5 py-2.5 text-sm text-zinc-200 transition hover:bg-white/5 hover:text-[#e8a855]"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </nav>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </motion.header>
 
-        {/* Full-Height Hero with Seamlessly Blended Portrait */}
+        {/* Minimal Mobile Top Wordmark */}
+        <div className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-5 pt-4 md:hidden pointer-events-none">
+          <a
+            href="#top"
+            className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#09090d]/85 px-3.5 py-1.5 font-display text-xs font-bold tracking-[0.18em] text-[#f4f3ef] backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+          >
+            <span>{profile.brandName}</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#e8a855]" />
+          </a>
+        </div>
+
+        {/* Floating Bottom Glass Dock Navbar (Mobile only) */}
+        <MobileBottomNav items={mobileDockItems} />
+
+        {/* Full-Height Hero — stacked portrait+copy on mobile, side-by-side blended on desktop */}
         <section
           id="top"
           ref={heroRef}
-          className="relative z-10 min-h-[92vh] sm:min-h-screen flex items-center overflow-hidden pt-24 pb-16"
+          className="relative z-10 flex flex-col justify-end md:flex-row md:items-center min-h-[100svh] md:min-h-screen overflow-hidden pt-10 pb-24 md:pt-24 md:pb-16"
         >
-          {/* Blended Portrait Layer — fades invisibly into the animated dark background */}
+          {/* Blended Portrait Layer */}
           {profile.portraitUrl && (
             <motion.div
               style={{
@@ -470,39 +521,39 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               initial={{ opacity: 0, scale: 1.04 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 1.15, ease: EASE }}
-              className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[62%] lg:w-[56%] flex items-end justify-center md:justify-end"
+              className="pointer-events-none relative w-full h-[50svh] min-h-[310px] max-h-[450px] px-2 flex items-end justify-center md:px-0 md:absolute md:inset-y-0 md:right-0 md:w-[62%] lg:w-[56%] md:h-auto md:max-h-none md:min-h-0 md:justify-end"
             >
               {/* Soft warm halo directly behind the silhouette */}
               <div
                 aria-hidden="true"
-                className="absolute right-[10%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(232,168,85,0.16)_0%,rgba(232,168,85,0.02)_52%,transparent_72%)] blur-3xl"
+                className="absolute right-1/2 translate-x-1/2 top-[12%] h-[280px] w-[280px] md:right-[10%] md:translate-x-0 md:top-[18%] md:h-[420px] md:w-[420px] rounded-full bg-[radial-gradient(circle,rgba(232,168,85,0.16)_0%,rgba(232,168,85,0.02)_52%,transparent_72%)] blur-3xl"
               />
 
-              <div className="relative h-[80vh] sm:h-[90vh] w-full max-w-[780px] hero-portrait-mask">
+              <div className="relative h-full md:h-[82vh] lg:h-[90vh] w-full max-w-[420px] md:max-w-[780px] hero-portrait-mask flex items-end justify-center md:justify-end md:pr-4 lg:pr-10">
                 <img
                   src={profile.portraitUrl}
                   alt={profile.displayName}
-                  className="h-full w-full object-cover object-top filter contrast-[1.06] brightness-[0.9] saturate-[0.76]"
+                  className="h-full w-full object-contain object-bottom md:object-right-bottom filter contrast-[1.06] brightness-[0.86] saturate-[0.84] drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
                 />
               </div>
             </motion.div>
           )}
 
-          {/* Ultra-light readability veil so liquid shader breathes clearly */}
+          {/* Ultra-light readability veil so background glow breathes clearly */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060608]/32 via-transparent to-transparent"
+            className="pointer-events-none hidden md:block absolute inset-0 bg-gradient-to-r from-[#060608]/32 via-transparent to-transparent"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#060608]/28 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 md:h-24 bg-gradient-to-t from-[#060608]/28 to-transparent"
           />
 
           <motion.div
             style={{ y: heroTextY }}
-            className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-6"
+            className="relative z-10 -mt-16 sm:-mt-12 md:mt-0 mx-auto w-full max-w-6xl px-5 sm:px-6"
           >
-            <div className="max-w-xl space-y-6">
+            <div className="max-w-xl space-y-4 md:space-y-6">
               {profile.availabilityEnabled && profile.availabilityText && (
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
@@ -521,7 +572,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: 0.16, ease: EASE }}
-                className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#e8a855]"
+                className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#e8a855]"
               >
                 <Typewriter text={profile.eyebrow} speed={35} delay={80} />
               </motion.p>
@@ -530,7 +581,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 initial={{ opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.78, delay: 0.24, ease: EASE }}
-                className="font-display text-5xl sm:text-7xl font-semibold leading-[0.98] tracking-[-0.035em] text-[#f4f3ef]"
+                className="font-display text-[2.65rem] leading-[0.98] sm:text-6xl md:text-7xl font-semibold tracking-[-0.035em] text-[#f4f3ef]"
               >
                 {profile.heroHeadline}
                 <br />
@@ -546,7 +597,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.7, delay: 0.34, ease: EASE }}
-                  className="text-base sm:text-lg text-zinc-400 font-light tracking-wide"
+                  className="text-sm sm:text-lg text-zinc-400 font-light tracking-wide leading-relaxed"
                 >
                   {profile.heroSubheadline}
                 </motion.p>
@@ -556,24 +607,25 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.44, ease: EASE }}
-                className="flex flex-wrap items-center gap-3 pt-2"
+                className="flex items-center gap-2.5 sm:gap-3 pt-1 md:pt-2"
               >
                 <a
                   href="#projects"
                   data-cursor="grow"
-                  className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] shadow-[0_12px_36px_-10px_rgba(232,168,85,0.55)]"
+                  className="btn-sheen flex-1 sm:flex-none whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full bg-[#e8a855] px-4 sm:px-6 py-2.5 sm:py-3 text-[13px] sm:text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] shadow-[0_12px_36px_-10px_rgba(232,168,85,0.55)]"
                 >
                   Projects
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
                 </a>
-                {profile.sections.achievements && achievements.length > 0 && (
+                {((profile.sections.achievements && achievements.length > 0) ||
+                  (profile.sections.certificates && certificates.length > 0)) && (
                   <a
                     href="#achievements"
                     data-cursor="grow"
-                    className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-black/30 px-5 py-3 text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-[#e8a855]/45 hover:text-white"
+                    className="flex-1 sm:flex-none whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full border border-white/14 bg-black/30 px-4 sm:px-5 py-2.5 sm:py-3 text-[13px] sm:text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-[#e8a855]/45 hover:text-white"
                   >
-                    <Trophy className="h-4 w-4 text-[#e8a855]" />
-                    Hackathons
+                    <Trophy className="h-4 w-4 shrink-0 text-[#e8a855]" />
+                    Achievements
                   </a>
                 )}
               </motion.div>
@@ -584,14 +636,14 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.7, delay: 0.56, ease: EASE }}
-                  className="flex flex-wrap items-center gap-8 pt-6 border-t border-white/8 max-w-md"
+                  className="grid grid-cols-3 gap-4 sm:flex sm:flex-wrap sm:items-center sm:gap-8 pt-5 md:pt-6 border-t border-white/8 max-w-md"
                 >
                   {profile.stats.slice(0, 3).map((stat) => (
                     <div key={stat.id}>
-                      <p className="font-display text-2xl font-semibold text-[#f4f3ef]">
+                      <p className="font-display text-xl sm:text-2xl font-semibold text-[#f4f3ef]">
                         {stat.value}
                       </p>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+                      <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-zinc-500">
                         {stat.label}
                       </p>
                     </div>
@@ -602,17 +654,17 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
           </motion.div>
         </section>
 
-        <main className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 space-y-28 sm:space-y-36 pb-24">
+        <main className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 space-y-20 sm:space-y-28 lg:space-y-36 pb-16 md:pb-24">
           {/* 01 / Projects (Primary — Websites, Apps, Prototypes) */}
           {profile.sections.projects && projects.length > 0 && (
-            <section id="projects" className="scroll-mt-28 space-y-9">
+            <section id="projects" className="scroll-mt-28 space-y-6 sm:space-y-9">
               <motion.div
                 variants={fadeInUp}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, amount: "some" }}
                 transition={{ duration: 0.65, ease: EASE }}
-                className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-5"
+                className="flex flex-col gap-4 sm:gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-4 sm:pb-5"
               >
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
@@ -627,7 +679,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 </div>
 
                 {projectFilters.length > 2 && (
-                  <div className="inline-flex flex-wrap gap-1 rounded-full border border-white/10 bg-white/[0.02] p-1">
+                  <div className="inline-flex w-fit max-w-full self-start sm:self-auto items-center gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/10 bg-white/[0.02] p-1">
                     {projectFilters.map((tab) => {
                       const active = projectFilter === tab.id;
                       return (
@@ -638,7 +690,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                             setHasFilteredProjects(true);
                             setProjectFilter(tab.id);
                           }}
-                          className={`relative rounded-full px-3.5 py-1.5 font-mono text-[11px] transition ${
+                          className={`relative shrink-0 whitespace-nowrap rounded-full px-3 sm:px-3.5 py-1.5 font-mono text-[10.5px] sm:text-[11px] transition ${
                             active
                               ? "text-[#070709] font-medium"
                               : "text-zinc-400 hover:text-zinc-100"
@@ -690,7 +742,9 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                               ? "opacity-15"
                               : "opacity-100"
                           } ${
-                            isLead ? "aspect-[16/8.5]" : aspectRatioClass("16:9")
+                            isLead
+                              ? "aspect-[16/9] md:aspect-[16/8.5]"
+                              : aspectRatioClass("16:9")
                           }`}
                         >
                           {item.coverUrl ? (
@@ -795,84 +849,274 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
             />
           )}
 
-          {/* 02 / Achievements — Hackathons & Competitions Won */}
-          {profile.sections.achievements && achievements.length > 0 && (
-            <section id="achievements" className="scroll-mt-28 space-y-9">
-              <motion.div
-                variants={fadeInUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: "some" }}
-                transition={{ duration: 0.65, ease: EASE }}
-                className="border-b border-white/8 pb-5"
-              >
-                <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
-                  02 · Competitions &amp; Hackathons
-                </p>
-                <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
-                  Wins &amp;{" "}
-                  <span className="font-serif italic font-normal text-[#f2c482]">
-                    Recognition
-                  </span>
-                </h2>
-              </motion.div>
+          {/* 02 / Achievements & Certificates — Single Section with Toggle */}
+          {(() => {
+            const showAchievements =
+              profile.sections.achievements && achievements.length > 0;
+            const showCertificates =
+              profile.sections.certificates && certificates.length > 0;
+            if (!showAchievements && !showCertificates) return null;
 
-              <div className="divide-y divide-white/8 rounded-2xl border border-white/10 bg-[#0d0d12]/36 backdrop-blur-md overflow-hidden">
-                {achievements.map((item, idx) => (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    data-cursor="open"
-                    initial={{ opacity: 0, x: -16 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: "some" }}
-                    transition={{
-                      duration: 0.5,
-                      delay: idx * 0.06,
-                      ease: EASE,
-                    }}
-                    onClick={() => openModal(achievements, item, null, "achievements")}
-                    className="group w-full text-left flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 transition hover:bg-white/[0.04]"
-                  >
-                    <div className="flex items-center gap-4 sm:w-36 shrink-0">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8a855]/25 bg-[#e8a855]/10 text-[#e8a855] transition group-hover:scale-105 group-hover:border-[#e8a855]/60">
-                        {idx === 0 ? (
-                          <Trophy className="h-4 w-4" />
-                        ) : (
-                          <Award className="h-4 w-4" />
-                        )}
-                      </span>
-                      <span className="font-mono text-xs text-zinc-500">
-                        {item.dateLabel || item.year}
-                      </span>
+            const activeRecognitionTab =
+              showAchievements && showCertificates
+                ? recognitionTab
+                : showAchievements
+                  ? "achievements"
+                  : "certificates";
+
+            return (
+              <section id="achievements" className="scroll-mt-28 space-y-6 sm:space-y-9">
+                <motion.div
+                  variants={fadeInUp}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true, amount: "some" }}
+                  transition={{ duration: 0.65, ease: EASE }}
+                  className="flex flex-col gap-4 sm:gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-4 sm:pb-5"
+                >
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+                      02 · Milestones &amp; Credentials
+                    </p>
+                    <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
+                      {activeRecognitionTab === "achievements"
+                        ? "Achievements"
+                        : "Certificates"}
+                    </h2>
+                  </div>
+
+                  {showAchievements && showCertificates && (
+                    <div
+                      role="tablist"
+                      aria-label="Achievements and Certificates"
+                      className="inline-flex w-fit max-w-full self-start sm:self-auto items-center gap-1 rounded-full border border-white/10 bg-white/[0.02] p-1"
+                    >
+                      {(
+                        [
+                          {
+                            id: "achievements",
+                            label: "Achievements",
+                            count: achievements.length,
+                          },
+                          {
+                            id: "certificates",
+                            label: "Certificates",
+                            count: certificates.length,
+                          },
+                        ] as const
+                      ).map((tab) => {
+                        const active = activeRecognitionTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setRecognitionTab(tab.id)}
+                            className={`relative inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 sm:py-1.5 font-mono text-[11px] transition ${
+                              active
+                                ? "text-[#070709] font-medium"
+                                : "text-zinc-400 hover:text-zinc-100"
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="recognition-filter-pill"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 360,
+                                  damping: 32,
+                                }}
+                                className="absolute inset-0 rounded-full bg-[#e8a855]"
+                              />
+                            )}
+                            <span className="relative z-10">{tab.label}</span>
+                            <span
+                              className={`relative z-10 text-[10px] ${
+                                active ? "text-[#070709]/70" : "text-zinc-500"
+                              }`}
+                            >
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
+                  )}
+                </motion.div>
 
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-display text-lg font-medium text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
-                        {item.title}
-                      </h3>
-                      {item.issuer && (
-                        <p className="mt-0.5 text-xs font-mono uppercase tracking-wider text-zinc-500">
-                          {item.issuer}
-                        </p>
-                      )}
-                    </div>
+                <AnimatePresence mode="wait" initial={false}>
+                  {activeRecognitionTab === "achievements" ? (
+                    <motion.div
+                      key="tab-achievements"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.28, ease: EASE }}
+                      className="divide-y divide-white/8 rounded-2xl border border-white/10 bg-[#0d0d12]/36 backdrop-blur-md overflow-hidden"
+                    >
+                      {achievements.map((item, idx) => (
+                        <motion.button
+                          key={item.id}
+                          type="button"
+                          data-cursor="open"
+                          initial={{ opacity: 0, x: -12 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            duration: 0.35,
+                            delay: idx * 0.04,
+                            ease: EASE,
+                          }}
+                          onClick={() =>
+                            openModal(achievements, item, null, "achievements")
+                          }
+                          className="group w-full text-left flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-5 sm:px-7 sm:py-6 transition hover:bg-white/[0.04]"
+                        >
+                          <div className="flex items-center gap-4 sm:w-36 shrink-0">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8a855]/25 bg-[#e8a855]/10 text-[#e8a855] transition group-hover:scale-105 group-hover:border-[#e8a855]/60">
+                              {idx === 0 ? (
+                                <Trophy className="h-4 w-4" />
+                              ) : (
+                                <Award className="h-4 w-4" />
+                              )}
+                            </span>
+                            <span className="font-mono text-xs text-zinc-500">
+                              {item.dateLabel || item.year}
+                            </span>
+                          </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                      {item.metrics && (
-                        <span className="rounded-full border border-[#e8a855]/25 bg-[#e8a855]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#f5c98a]">
-                          {item.metrics}
-                        </span>
-                      )}
-                      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#e8a855]" />
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </section>
-          )}
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-display text-lg font-medium text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
+                              {item.title}
+                            </h3>
+                            {item.issuer && (
+                              <p className="mt-0.5 text-xs font-mono uppercase tracking-wider text-zinc-500">
+                                {item.issuer}
+                              </p>
+                            )}
+                          </div>
 
-          {/* 03 / Optional Works (Engineering / Case Studies if enabled) */}
+                          <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                            {item.metrics && (
+                              <span className="rounded-full border border-[#e8a855]/25 bg-[#e8a855]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#f5c98a]">
+                                {item.metrics}
+                              </span>
+                            )}
+                            <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#e8a855]" />
+                          </div>
+                        </motion.button>
+                      ))}
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="tab-certificates"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.28, ease: EASE }}
+                      className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+                    >
+                      {certificates.map((item, idx) => (
+                        <SpotlightCard key={item.id} delay={idx * 0.05} immediate>
+                          <div className="flex h-full flex-col">
+                            <button
+                              type="button"
+                              data-cursor="view"
+                              ref={registerMediaRef("certificates", item.id)}
+                              onClick={(e) =>
+                                openModal(
+                                  certificates,
+                                  item,
+                                  e.currentTarget,
+                                  "certificates"
+                                )
+                              }
+                              className={`relative aspect-[16/10] w-full overflow-hidden bg-black text-left transition-opacity duration-200 ${
+                                liftedItemId === item.id &&
+                                modalSourceGroup === "certificates"
+                                  ? "opacity-15"
+                                  : "opacity-100"
+                              }`}
+                            >
+                              {item.coverUrl ? (
+                                <img
+                                  src={item.coverUrl}
+                                  alt={item.title}
+                                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#121218] to-[#08080c] text-[#e8a855]/70">
+                                  <FileText className="h-10 w-10" />
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8a855]/30 bg-black/55 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#f5c98a] backdrop-blur-md">
+                                  <FileText className="h-3 w-3" />
+                                  {item.metrics || "Verified"}
+                                </span>
+                                {(item.dateLabel || item.year) && (
+                                  <span className="rounded-full bg-black/50 px-2 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur-md">
+                                    {item.dateLabel || item.year}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+
+                            <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                              <div>
+                                {item.issuer && (
+                                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                                    {item.issuer}
+                                  </p>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openModal(
+                                      certificates,
+                                      item,
+                                      null,
+                                      "certificates"
+                                    )
+                                  }
+                                  className="mt-1 text-left"
+                                >
+                                  <h3 className="font-display text-lg font-semibold leading-snug text-[#f4f3ef] transition group-hover:text-[#f5c98a]">
+                                    {item.title}
+                                  </h3>
+                                </button>
+                              </div>
+
+                              <div className="flex items-center justify-between border-t border-white/8 pt-3.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openModal(
+                                      certificates,
+                                      item,
+                                      null,
+                                      "certificates"
+                                    )
+                                  }
+                                  className="inline-flex w-full items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400 transition hover:text-[#f5c98a]"
+                                >
+                                  <span>Preview</span>
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#e8a855]" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </SpotlightCard>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </section>
+            );
+          })()}
+
+          {/* 04 / Optional Works (Engineering / Case Studies if enabled) */}
           {profile.sections.works && works.length > 0 && (
             <section id="works" className="scroll-mt-28 space-y-9">
               <motion.div
@@ -937,16 +1181,16 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
             </section>
           )}
 
-          {/* 04 / Side Quests — Video Edits & Visuals */}
+          {/* 05 / Side Quests — Video Edits & Visuals */}
           {profile.sections.videos && videos.length > 0 && (
-            <section id="side-quests" className="scroll-mt-28 space-y-8">
+            <section id="side-quests" className="scroll-mt-28 space-y-6 sm:space-y-8">
               <motion.div
                 variants={fadeInUp}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, amount: "some" }}
                 transition={{ duration: 0.65, ease: EASE }}
-                className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-5"
+                className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-white/8 pb-4 sm:pb-5"
               >
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-zinc-400">
@@ -997,7 +1241,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
             </section>
           )}
 
-          {/* 05 / About & Stack (Open Editorial Layout) */}
+          {/* 06 / About & Stack (Open Editorial Layout) */}
           {profile.sections.about && (() => {
             const { lead, rest } = splitBioLead(profile.bio || "");
             const coreSkills = profile.skills.filter(
@@ -1014,14 +1258,14 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
                 : "Available");
 
             return (
-              <section id="about" className="scroll-mt-28 space-y-10">
+              <section id="about" className="scroll-mt-28 space-y-7 sm:space-y-10">
                 <motion.div
                   variants={fadeInUp}
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true, amount: "some" }}
                   transition={{ duration: 0.65, ease: EASE }}
-                  className="border-b border-white/8 pb-5"
+                  className="border-b border-white/8 pb-4 sm:pb-5"
                 >
                   <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
                     About
@@ -1151,7 +1395,7 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
             );
           })()}
 
-          {/* 06 / Minimal Contact */}
+          {/* 07 / Minimal Contact */}
           {profile.sections.contact && (
             <motion.section
               id="contact"
@@ -1160,12 +1404,12 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               whileInView="visible"
               viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.7, ease: EASE }}
-              className="scroll-mt-28 rounded-3xl border border-white/10 hero-glow p-10 sm:p-16 text-center backdrop-blur-sm"
+              className="scroll-mt-24 rounded-3xl border border-white/10 hero-glow p-7 sm:p-14 md:p-16 text-center backdrop-blur-sm"
             >
               <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#e8a855]">
                 Contact
               </p>
-              <h2 className="mx-auto mt-4 max-w-xl font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+              <h2 className="mx-auto mt-3 sm:mt-4 max-w-xl font-display text-[2rem] leading-[1.08] sm:text-5xl font-semibold tracking-tight">
                 Let&apos;s build something{" "}
                 <span className="font-serif italic font-normal text-[#f2c482]">
                   remarkable.
@@ -1173,19 +1417,19 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
               </h2>
 
               {profile.email && (
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
                   <a
                     href={`mailto:${profile.email}`}
                     data-cursor="grow"
-                    className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#e8a855] px-6 py-3 text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a]"
+                    className="btn-sheen inline-flex items-center justify-center gap-2 rounded-full bg-[#e8a855] px-5 sm:px-6 py-3 text-xs sm:text-sm font-semibold text-[#070709] transition hover:bg-[#f5c98a] break-all"
                   >
-                    <Mail className="h-4 w-4" />
+                    <Mail className="h-4 w-4 shrink-0" />
                     {profile.email}
                   </a>
                   <button
                     type="button"
                     onClick={handleCopyEmail}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/30"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-black/35 px-5 py-3 text-xs sm:text-sm font-medium text-zinc-200 transition hover:border-white/30"
                   >
                     {copiedEmail ? (
                       <>
@@ -1222,9 +1466,9 @@ export function PortfolioClient({ profile, items }: PortfolioClientProps) {
           )}
         </main>
 
-        {/* Minimal Footer — zero admin link */}
+        {/* Minimal Footer — extra bottom clearance on mobile for floating dock */}
         <footer className="relative z-10 border-t border-white/8 bg-[#050507]/38 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-col items-center sm:items-start gap-2 px-5 pt-6 pb-28 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:py-7">
             <p className="font-display text-xs font-semibold tracking-[0.18em] text-zinc-300">
               {profile.brandName}
               <span className="ml-2 font-mono text-[10px] font-normal tracking-normal text-zinc-600">

@@ -39,7 +39,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Ruben — Software Engineer & Builder",
   description:
-    "Full-stack websites, prototypes, hackathon wins, and creative side quests.",
+    "Full-stack websites, prototypes, competition wins, certificates, and creative side quests.",
 };
 
 export default function RootLayout({

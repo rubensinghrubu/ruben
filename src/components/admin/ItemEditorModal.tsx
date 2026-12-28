@@ -51,7 +51,8 @@ interface ItemEditorModalProps {
 
 const CATEGORIES: Array<{ value: ItemCategory; label: string }> = [
   { value: "project", label: "Project (Web / App)" },
-  { value: "achievement", label: "Hackathon / Award" },
+  { value: "achievement", label: "Achievement (Win / Award)" },
+  { value: "certificate", label: "Certificate / Credential" },
   { value: "work", label: "Work / Case Study" },
   { value: "video", label: "Side Quest (Edit / Reel)" },
 ];
@@ -386,7 +387,8 @@ export function ItemEditorModal({
               label={
                 form.category === "video"
                   ? "Video Poster / Thumbnail Image"
-                  : form.category === "achievement"
+                  : form.category === "achievement" ||
+                    form.category === "certificate"
                     ? "Certificate / Proof Image (Optional)"
                     : "Cover Image"
               }
@@ -512,6 +514,19 @@ export function ItemEditorModal({
                   className="w-full rounded-lg border border-white/12 bg-black/40 px-3.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
                 />
               </div>
+            ) : form.category === "certificate" ? (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-200">
+                  Issuing Organization
+                </label>
+                <input
+                  type="text"
+                  value={form.issuer}
+                  onChange={(e) => setField("issuer", e.target.value)}
+                  placeholder="e.g., Google Cloud, Meta, Microsoft"
+                  className="w-full rounded-lg border border-white/12 bg-black/40 px-3.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
+                />
+              </div>
             ) : (
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-200">
@@ -531,7 +546,9 @@ export function ItemEditorModal({
               <label className="mb-1.5 block text-xs font-medium text-zinc-200">
                 {form.category === "achievement"
                   ? "Placement / Result Badge"
-                  : "Key Metric / Highlight"}
+                  : form.category === "certificate"
+                    ? "Credential ID / Badge"
+                    : "Key Metric / Highlight"}
               </label>
               <input
                 type="text"
@@ -540,7 +557,9 @@ export function ItemEditorModal({
                 placeholder={
                   form.category === "achievement"
                     ? "e.g., 1st Place, Winner, Best UI"
-                    : "e.g., 1.2K stars, 24h build"
+                    : form.category === "certificate"
+                      ? "e.g., Credential ID, Badge URL"
+                      : "e.g., 1.2K stars, 24h build"
                 }
                 className="w-full rounded-lg border border-white/12 bg-black/40 px-3.5 py-2 text-xs text-white focus:border-[#e8a855]/60 focus:outline-none"
               />
@@ -570,7 +589,9 @@ export function ItemEditorModal({
               <label className="mb-1.5 block text-xs font-medium text-zinc-200">
                 {form.category === "achievement"
                   ? "Verification / Certificate URL"
-                  : "External / Live URL"}
+                  : form.category === "certificate"
+                    ? "Certificate / Credential URL"
+                    : "External / Live URL"}
               </label>
               <input
                 type="text"

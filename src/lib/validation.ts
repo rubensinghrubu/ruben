@@ -35,6 +35,7 @@ export const itemCategorySchema = z.enum([
   "project",
   "video",
   "achievement",
+  "certificate",
 ]);
 
 export const itemStatusSchema = z.enum(["published", "draft"]);
@@ -103,6 +104,7 @@ export const sectionsSchema = z.object({
   projects: z.boolean(),
   videos: z.boolean(),
   achievements: z.boolean(),
+  certificates: z.boolean().default(true),
   about: z.boolean(),
   contact: z.boolean(),
 });

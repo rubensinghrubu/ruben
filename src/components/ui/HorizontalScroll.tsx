@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
+import { motion } from "framer-motion";
 import type { PortfolioItem } from "@/lib/types";
 import { EASE } from "@/components/animations";
 
@@ -25,20 +25,6 @@ export function HorizontalScroll({
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-
-  // Spring-smoothed vertical scroll progress for the pinned scroll effect
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 300,
-    damping: 30,
-  });
-
-  // Translate the track left as you scroll down the page
-  const x = useTransform(smooth, [0, 1], [0, -(Math.max(items.length - 1, 0)) * 30]);
 
   // Track actual horizontal scroll for the progress indicator
   useEffect(() => {
@@ -72,60 +58,53 @@ export function HorizontalScroll({
     <section
       id="horizontal"
       ref={containerRef}
-      className={`relative scroll-mt-28 py-24 sm:py-32 ${className}`}
+      className={`relative scroll-mt-24 ${className || ""}`}
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <div className="flex items-end justify-between gap-4 mb-10 border-b border-white/8 pb-6">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
-              {eyebrow}
-            </p>
-            <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight">
-              {heading}
-            </h2>
-          </div>
+      <div className="mb-6 flex items-end justify-between gap-4 border-b border-white/8 pb-4 sm:mb-9 sm:pb-5">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#e8a855]">
+            {eyebrow}
+          </p>
+          <h2 className="mt-2 font-display text-[2rem] leading-[1.08] sm:text-5xl font-semibold tracking-tight">
+            {heading}
+          </h2>
         </div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 sm:hidden">
+          Swipe →
+        </span>
+      </div>
 
-        {/* Pinned horizontal track */}
-        <motion.div
-          style={{ x }}
-          className="relative h-[560px] sm:h-[660px] overflow-hidden rounded-3xl border border-white/10 bg-[#0c0c10]/55 backdrop-blur-md p-8 sm:p-12 shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
+      {/* Horizontal snap track */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-[#0c0c10]/45 backdrop-blur-md p-4 pb-10 sm:p-8 sm:pb-12 shadow-[0_24px_70px_rgba(0,0,0,0.48)]">
+        {/* Scrollable viewport container (no forced minWidth breaking mobile!) */}
+        <div
+          ref={trackRef}
+          className="w-full overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {/* Inner scrollable track with snap points */}
-          <div
-            ref={trackRef}
-            className="flex h-full items-start gap-6 sm:gap-8 px-2 overflow-x-auto scroll-snap-x scrollbar-hidden -mt-6 sm:-mt-8"
-            style={{
-              // Make the track wide enough for snap alignment
-              minWidth: `${items.length * 340}px`,
-            }}
-          >
+          <div className="flex w-max items-stretch gap-4 sm:gap-7">
             {items.map((item, idx) => (
               <motion.div
                 key={item.id}
-                initial={{ opacity: 0, x: 20, scale: 0.94 }}
-                animate={{
-                  opacity: 1,
-                  x: 0,
-                  scale: 1,
-                }}
+                initial={{ opacity: 0, x: 18, scale: 0.96 }}
+                whileInView={{ opacity: 1, x: 0, scale: 1 }}
+                viewport={{ once: true, amount: "some" }}
                 transition={{
-                  duration: 0.6,
-                  delay: idx * 0.08,
+                  duration: 0.5,
+                  delay: idx * 0.06,
                   ease: EASE,
                 }}
-                whileHover={{ scale: 1.03, y: -10 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ y: -6 }}
+                whileTap={{ scale: 0.98 }}
                 data-cursor="view"
                 onClick={(e) => {
                   const media = e.currentTarget.querySelector<HTMLElement>("[data-magic-media]");
                   onSelectItem?.(item, media || e.currentTarget);
                 }}
-                className="flex w-[280px] sm:w-[340px] flex-col gap-3 shrink-0 scroll-snap-center cursor-pointer group"
+                className="flex w-[248px] sm:w-[310px] flex-col gap-3 shrink-0 snap-start cursor-pointer group"
               >
                 <div
                   data-magic-media="true"
-                  className={`relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-white/8 bg-black group transition-opacity duration-200 ${
+                  className={`relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-white/8 bg-black transition-opacity duration-200 ${
                     item.coverUrl ? "" : "bg-zinc-950"
                   } ${activeItemId === item.id ? "opacity-15" : "opacity-100"}`}
                 >
@@ -138,20 +117,20 @@ export function HorizontalScroll({
                   ) : (
                     <div className="flex h-full w-full items-center justify-center" />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
-                    <h3 className="font-display text-lg font-semibold text-white truncate">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-white truncate">
                       {item.title}
                     </h3>
-                    <span className="font-mono text-[10px] text-zinc-300">
+                    <span className="font-mono text-[10px] text-zinc-300 shrink-0">
                       {item.year}
                     </span>
                   </div>
                 </div>
-                <p className="text-sm text-zinc-400 line-clamp-2 leading-relaxed group-hover:text-zinc-300 transition-colors">
+                <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 leading-relaxed group-hover:text-zinc-300 transition-colors">
                   {item.subtitle}
                 </p>
-                <div className="flex flex-wrap gap-1.5 mt-1">
+                <div className="flex flex-wrap gap-1.5 mt-auto">
                   {item.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
@@ -163,20 +142,16 @@ export function HorizontalScroll({
                 </div>
               </motion.div>
             ))}
-            {/* Spacer for final snap point */}
-            <div className="w-[40px] sm:w-[60px] shrink-0" />
           </div>
+        </div>
 
-          {/* Scroll progress indicator */}
+        {/* Scroll progress indicator */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 h-[2px] w-28 sm:w-[200px] rounded-full bg-white/10 overflow-hidden">
           <div
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 h-[2px] w-full sm:w-[200px] rounded-full bg-white/10 overflow-hidden"
-          >
-            <div
-              className="h-full bg-gradient-to-r from-[#e8a855] to-[#f5c98a] transition-all duration-300"
-              style={{ width: `${scrollProgress * 100}%` }}
-            />
-          </div>
-        </motion.div>
+            className="h-full bg-gradient-to-r from-[#e8a855] to-[#f5c98a] transition-all duration-150"
+            style={{ width: `${Math.max(12, scrollProgress * 100)}%` }}
+          />
+        </div>
       </div>
     </section>
   );

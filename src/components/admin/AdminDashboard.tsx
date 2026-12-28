@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Film,
   FolderGit2,
   Layers,
@@ -48,6 +49,7 @@ type AdminTab =
   | "video"
   | "project"
   | "achievement"
+  | "certificate"
   | "profile"
   | "security";
 
@@ -354,6 +356,7 @@ export function AdminDashboard() {
       video: items.filter((i) => i.category === "video").length,
       project: items.filter((i) => i.category === "project").length,
       achievement: items.filter((i) => i.category === "achievement").length,
+      certificate: items.filter((i) => i.category === "certificate").length,
       featured: items.filter((i) => i.featured).length,
       drafts: items.filter((i) => i.status === "draft").length,
     }),
@@ -365,7 +368,8 @@ export function AdminDashboard() {
       activeTab === "work" ||
       activeTab === "video" ||
       activeTab === "project" ||
-      activeTab === "achievement"
+      activeTab === "achievement" ||
+      activeTab === "certificate"
         ? activeTab
         : null;
 
@@ -533,9 +537,15 @@ export function AdminDashboard() {
     { id: "project", label: "Projects", icon: FolderGit2, count: counts.project },
     {
       id: "achievement",
-      label: "Hackathons & Wins",
+      label: "Achievements",
       icon: Award,
       count: counts.achievement,
+    },
+    {
+      id: "certificate",
+      label: "Certificates",
+      icon: FileText,
+      count: counts.certificate,
     },
     { id: "work", label: "Works", icon: Sparkles, count: counts.work },
     { id: "video", label: "Side Quests", icon: Film, count: counts.video },
@@ -548,7 +558,8 @@ export function AdminDashboard() {
     activeTab === "work" ||
     activeTab === "video" ||
     activeTab === "project" ||
-    activeTab === "achievement";
+    activeTab === "achievement" ||
+    activeTab === "certificate";
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -698,7 +709,8 @@ export function AdminDashboard() {
                   activeTab === "work" ||
                     activeTab === "video" ||
                     activeTab === "project" ||
-                    activeTab === "achievement"
+                    activeTab === "achievement" ||
+                    activeTab === "certificate"
                     ? activeTab
                     : "project"
                 )
@@ -739,7 +751,7 @@ export function AdminDashboard() {
           {/* Overview Tab */}
           {activeTab === "overview" && (
             <div className="space-y-8 max-w-5xl">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 {[
                   {
                     label: "Projects",
@@ -748,10 +760,16 @@ export function AdminDashboard() {
                     tab: "project" as AdminTab,
                   },
                   {
-                    label: "Hackathons",
+                    label: "Achievements",
                     value: counts.achievement,
                     icon: Award,
                     tab: "achievement" as AdminTab,
+                  },
+                  {
+                    label: "Certificates",
+                    value: counts.certificate,
+                    icon: FileText,
+                    tab: "certificate" as AdminTab,
                   },
                   {
                     label: "Works",
@@ -798,6 +816,7 @@ export function AdminDashboard() {
                     [
                       ["project", "Add Project", FolderGit2],
                       ["achievement", "Add Competition Win", Award],
+                      ["certificate", "Add Certificate", FileText],
                       ["work", "Add Work", Sparkles],
                       ["video", "Add Side Quest Edit", Film],
                     ] as const

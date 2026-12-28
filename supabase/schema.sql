@@ -10,11 +10,11 @@ create table if not exists public.portfolio_profile (
   updated_at timestamptz not null default now()
 );
 
--- 2. Portfolio items (works, projects, video edits, achievements)
+-- 2. Portfolio items (works, projects, video edits, achievements, certificates)
 create table if not exists public.portfolio_items (
   id text primary key,
   slug text unique not null,
-  category text not null check (category in ('work', 'project', 'video', 'achievement')),
+  category text not null check (category in ('work', 'project', 'video', 'achievement', 'certificate')),
   title text not null,
   subtitle text not null default '',
   description text not null default '',

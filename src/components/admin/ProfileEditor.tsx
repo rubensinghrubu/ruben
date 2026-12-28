@@ -373,6 +373,7 @@ export function ProfileEditor({
               [
                 ["projects", "Projects (Websites & Apps)"],
                 ["achievements", "Achievements (Hackathons)"],
+                ["certificates", "Certificates (Credentials)"],
                 ["works", "Works"],
                 ["videos", "Side Quests (Video Edits)"],
                 ["about", "About"],

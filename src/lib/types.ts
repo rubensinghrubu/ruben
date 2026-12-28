@@ -1,4 +1,4 @@
-export type ItemCategory = "work" | "project" | "video" | "achievement";
+export type ItemCategory = "work" | "project" | "video" | "achievement" | "certificate";
 
 export type ItemStatus = "published" | "draft";
 
@@ -23,6 +23,7 @@ export interface SectionVisibility {
   projects: boolean;
   videos: boolean;
   achievements: boolean;
+  certificates: boolean;
   about: boolean;
   contact: boolean;
 }

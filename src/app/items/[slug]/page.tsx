@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Award, Code2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Award, Code2, ExternalLink, FileText } from "lucide-react";
 import { AnimatedBackdrop } from "@/components/AnimatedBackdrop";
 import { MediaPlayer } from "@/components/MediaPlayer";
 import { Cursor } from "@/components/ui/Cursor";
@@ -68,7 +68,11 @@ export default async function ItemDetailPage({
             Back to {siteData.profile.brandName}
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8a855]/30 bg-[#e8a855]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#f2c482]">
-            {item.category === "achievement" && <Award className="h-3 w-3" />}
+            {item.category === "achievement" ? (
+              <Award className="h-3 w-3" />
+            ) : item.category === "certificate" ? (
+              <FileText className="h-3 w-3" />
+            ) : null}
             {categoryLabel(item.category)}
           </span>
         </div>
@@ -206,7 +210,7 @@ export default async function ItemDetailPage({
             </dl>
 
             <div className="flex flex-col gap-2.5 pt-2">
-              {item.externalUrl && (
+              {item.externalUrl && item.category !== "certificate" && (
                 <a
                   href={item.externalUrl}
                   target="_blank"
